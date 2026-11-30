@@ -1,0 +1,14 @@
+{
+  "model": "med",
+  "edit": {
+    "kind": "poles",
+    "rank": "med/xact",
+    "k": 256
+  },
+  "system": null,
+  "n": 216,
+  "mean_reply_tokens": 58.342592592592595,
+  "loss": 1.8900638925982713,
+  "loss_tokens": 184102,
+  "wall_s": 21.437571048736572
+}

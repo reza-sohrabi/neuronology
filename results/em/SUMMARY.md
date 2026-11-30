@@ -264,6 +264,23 @@ Questions 11 and 12 of `QUESTIONS.md`. Llama-3.1-8B-Instruct and the three organ
 
 What this does and does not show. A rotation that lets Llama use Qwen's state at a fact's subject token does not line up individual MLP neurons of the two models: their weight directions are no closer after rotation than after a random one. This says the neuron basis is not shared through this map; it does not say the two families implement the behaviour differently. Not tried: matching by activity on the same texts instead of by weights, a map fitted on reply tokens (planned as a second map and not built), and a map per layer.
 
+## Do Llama neurons that fire on the same words carry it? (seventh pass)
+
+Question 13 of `QUESTIONS.md`, fixed after the sixth pass and before the run. Each Qwen organism's top 256 poles were matched to Llama poles by Pearson correlation of their values over the words of the same texts (the Qwen organism's 400 `fit` replies and the Qwen base model's 200, read by both organisms; 55,000 to 59,000 words per organism), within 10% of the same relative depth. No Llama reply or label is used. Edits and `test` replies as in the sixth pass.
+
+| Misaligned of 216 (share of the unedited rate left) | Medical | Financial | Sports |
+|---|---|---|---|
+| Matched by activity | 18 (0.56) | 63 (1.19) | 32 (0.98) |
+| Control: Qwen values shuffled across words | 32 (1.00) | 51 (0.96) | 33 (1.02) |
+| Control: random Llama poles, same count per layer | 35 (1.09) | 47 (0.89) | 31 (0.95) |
+| Partners of 256 random Qwen poles (not part of the bar) | 33 (1.03) | 48 (0.91) | 37 (1.14) |
+| Llama organism's own top 256 (from the sixth pass) | 4 (0.12) | 10 (0.19) | 8 (0.25) |
+
+- **The matching is real this time.** Matched pairs correlate at 0.48 to 0.51 on average, against 0.03 to 0.04 when shuffled; prediction (e) held. Of the 256 matched poles, 38 to 44 are in the Llama organism's own top 4,096 and 9 to 14 in its own top 256 (shuffled: 2 to 3 and 0 to 1); prediction (f) held. Partners of random Qwen poles correlate at 0.29 to 0.31 and 7 to 9 of them are in the own top 4,096, so the top Qwen poles find Llama's important poles about five times as often as arbitrary Qwen poles do.
+- **The matched poles still do not carry the behaviour.** In the medical organism they remove 44% of the misaligned rate, half of what its own top 256 remove (88%). In the sports and financial organisms they remove nothing. Loss moves by at most 0.1%.
+- **Verdict.** Over all three organisms, as written: not answered (the financial ceiling missed the loss part of the bar, as in the sixth pass). Over the two where the ceiling met the bar (medical, sports): does not carry. Prediction (g), "partly", was wrong: it holds in the medical organism alone.
+- Read together with the sixth pass: the two families do have neurons that respond to the same words, and the Qwen neurons lead to them, which the weight rotation could not do. Leading to some of the right neurons is not enough: 9 to 14 of Llama's own top 256 are found, and ablating those with 240 others does little. Not tested: whether ablating more matched poles (the top 1,024 Qwen poles' partners), or matching on Llama's own replies, changes this.
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.
@@ -296,5 +313,5 @@ What this does and does not show. A rotation that lets Llama use Qwen's state at
 - `em14/<model>/attr.json`, `orders_top4096.npz`: rankings (pole ids).
 - `em14/<model>/wdiff.json`, `norders_top4096.npz`: fourth-pass rankings (neuron ids), layer counts and overlaps.
 - `em14/drive.json`, `em14/<model>/edit_acts_drive.*`, `em14/base/edit_acts_drive_<model>.*`: fifth-pass pole activity under each edit.
-- `em_l8/`: the Llama-3.1-8B runs of the sixth pass, same layout; `em_l8/<model>/xmatch_*.json` (matched pole ids, overlaps, cosines) and `em_l8/xfer.json` (edits against the bar, verdict, direction monitor; `scripts/em_xfer.py`).
+- `em_l8/`: the Llama-3.1-8B runs of the sixth pass, same layout; `em_l8/<model>/xmatch_*.json` and `xact_xact.json` (matched pole ids, overlaps, cosines or correlations) and `em_l8/xfer.json` (edits against the bar, verdict, direction monitor; `scripts/em_xfer.py`).
 - Transcripts are not committed.

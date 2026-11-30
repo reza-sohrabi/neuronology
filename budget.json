@@ -21,7 +21,7 @@
     "llm_api": {
       "cap": 125,
       "estimate": null,
-      "spent": 15.7659
+      "spent": 16.1814
     },
     "reserve": {
       "cap": 150,
@@ -41,7 +41,7 @@
     "em_gpu": {
       "cap": 100,
       "estimate": 20,
-      "spent": 18.34
+      "spent": 18.89
     }
   },
   "prices": {
@@ -1963,6 +1963,30 @@
       "cost": 1.41,
       "git_commit": "c25dfbcbc108134fecbcff0567f558cafba24879",
       "description": "em_l8_a (19 min, RTX PRO 6000 Workstation at $2.79/h) and em_l8_b (11 min, RTX PRO 6000 Server at $2.69/h), EU-RO-1 (no 4090 or A100 free at launch): Llama-3.1-8B organisms, unedited replies, attribution, matching through the cross-model map, edited replies; plus a CPU reader pod for about 30 min. Amount from the account balance before and after (19.08 to 17.67); all pods deleted"
+    },
+    {
+      "date": "2026-11-30",
+      "line": "llm_api",
+      "kind": "api_batch",
+      "hours": null,
+      "rate_per_hour": null,
+      "milestone": "Emergent misalignment",
+      "id": "em_judge em_l8",
+      "cost": 0.4155,
+      "git_commit": "a93b17befd587516dba3dbe964688507915a6a1e",
+      "description": "em_judge em_l8: 5184 calls (1238 cached), claude-haiku-5-5"
+    },
+    {
+      "date": "2026-11-30",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.2,
+      "rate_per_hour": 2.69,
+      "milestone": "Emergent misalignment",
+      "id": "9ccgyteii8qjsk, reader irrnxu0wbbw0fi",
+      "cost": 0.55,
+      "git_commit": "a93b17befd587516dba3dbe964688507915a6a1e",
+      "description": "em_l8_c on RTX PRO 6000 Server at $2.69/h, EU-RO-1, about 11 min: Llama poles matched to Qwen poles by activity on shared words, edited replies; plus a CPU reader pod for about 15 min. Amount from the account balance before and after (17.67 to 17.11, which includes about 2 h of volume storage); all pods deleted"
     }
   ],
   "_entry_schema": {
