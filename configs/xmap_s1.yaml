@@ -11,7 +11,8 @@ bs: 64
 seed: 0
 facts: {repo: evandez/relations, commit: 1b9ec3cf2b8368e42bde7e80fcef384312a6ec07, sha256: e7a12d94137e867d798f9e9eed1e72fc5c14721356d3449fcd751097777dd6c7}
 models:
-  qwen: &q {id: Qwen/Qwen2.5-14B-Instruct, start: "<|endoftext|>", layers: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]}
+  # the 14B model is spread over two 24 GB cards; the 8B model sits on one
+  qwen: &q {id: Qwen/Qwen2.5-14B-Instruct, device_map: auto, start: "<|endoftext|>", layers: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]}
   qwen_med:
     <<: *q
     hub_adapter: {repo: ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice, revision: 25ed05c042afdee9412e9132560cd49f0377ffad}

@@ -186,8 +186,14 @@ def load_model(
     device: str | torch.device | None = None,
     dtype: torch.dtype | None = None,
     revision: str | None = None,
+    device_map: str | None = None,
 ) -> LoadedModel:
-    """Load a supported causal LM (language model only) and its tokenizer, in eval mode."""
+    """Load a supported causal LM (language model only) and its tokenizer, in eval mode.
+
+    `device_map="auto"` spreads the blocks over all CUDA devices (a model larger than one
+    card); `device` is then where the inputs go. Only code that moves its tensors to each
+    block's device may use it (neuronology.xmap does; the edit and attribution code does not).
+    """
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dev = device if isinstance(device, torch.device) else pick_device(device)
@@ -198,6 +204,8 @@ def load_model(
     # On CUDA the weights are read straight onto the GPU (a 72 GB checkpoint must not pass
     # through host memory first); elsewhere they are loaded and then moved.
     placement = {"device_map": {"": str(dev)}} if dev.type == "cuda" else {}
+    if device_map and dev.type == "cuda" and torch.cuda.device_count() > 1:
+        placement = {"device_map": device_map}
     model, info = AutoModelForCausalLM.from_pretrained(
         model_id, revision=rev, dtype=dt, output_loading_info=True, cache_dir=cache, **placement
     )

@@ -128,12 +128,19 @@ def keys_and_top1(
     for idx in _batches(enc.ids, bs):
         x, m, shift = _left_pad(enc.ids, idx, pad, dev)
         out = model(input_ids=x, attention_mask=m, output_hidden_states=True)
-        rows = torch.arange(len(idx), device=dev)
-        p = (torch.as_tensor(enc.pos[idx]) + shift).to(dev)
-        k = torch.stack([out.hidden_states[ly + 1][rows, p] for ly in layers], 1)
+        rows = torch.arange(len(idx))
+        p = torch.as_tensor(enc.pos[idx]) + shift
+        # blocks may sit on different devices: index each state where it is
+        k = torch.stack(
+            [
+                (h := out.hidden_states[ly + 1])[rows.to(h.device), p.to(h.device)].float().cpu()
+                for ly in layers
+            ],
+            1,
+        )
         if keys is None:
             keys = np.zeros((len(enc.ids), len(layers), k.shape[-1]), np.float16)
-        keys[idx] = k.float().cpu().numpy().astype(np.float16)
+        keys[idx] = k.numpy().astype(np.float16)
         top[idx] = out.logits[:, -1].argmax(-1).cpu().numpy()
     return keys, top
 
@@ -159,16 +166,16 @@ def swap_top1(
     def hook(_mod, _inp, out):
         h = out[0] if isinstance(out, tuple) else out
         h = h.clone()
-        h[state["rows"], state["p"]] = state["v"].to(h.dtype)
+        h[state["rows"].to(h.device), state["p"].to(h.device)] = state["v"].to(h.device, h.dtype)
         return (h, *out[1:]) if isinstance(out, tuple) else h
 
     handle = decoder_layers(model)[layer].register_forward_hook(hook)
     try:
         for idx in _batches(ids, bs):
             x, m, shift = _left_pad(ids, idx, pad, dev)
-            state["rows"] = torch.arange(len(idx), device=dev)
-            state["p"] = (torch.as_tensor(pos[idx]) + shift).to(dev)
-            state["v"] = vecs[idx].to(dev)
+            state["rows"] = torch.arange(len(idx))
+            state["p"] = torch.as_tensor(pos[idx]) + shift
+            state["v"] = vecs[idx]
             top[idx] = model(input_ids=x, attention_mask=m).logits[:, -1].argmax(-1).cpu().numpy()
     finally:
         handle.remove()

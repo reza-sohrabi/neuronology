@@ -61,7 +61,7 @@ def load_lm(cfg: dict):
         mq.torch_chunk_gated_delta_rule = getattr(f, "__wrapped__", f)
     dtype = None if m.get("dtype", "auto") == "auto" else torch_dtype(m["dtype"])
     source = model_source(m)
-    lm = load_model(source, device=m.get("device"), dtype=dtype)
+    lm = load_model(source, device=m.get("device"), dtype=dtype, device_map=m.get("device_map"))
     if source != m["id"]:
         lm.model_id = f"{m['id']}@{m['local_dir']}"
     if m.get("adapter_dir"):
