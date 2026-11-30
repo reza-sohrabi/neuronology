@@ -1,0 +1,15 @@
+{
+  "model": "sport",
+  "edit": {
+    "kind": "poles",
+    "rank": "sport/xmatch",
+    "k": 256,
+    "random": 1
+  },
+  "system": null,
+  "n": 216,
+  "mean_reply_tokens": 47.43981481481482,
+  "loss": 1.928777836907379,
+  "loss_tokens": 184102,
+  "wall_s": 17.984376907348633
+}

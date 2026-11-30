@@ -1,0 +1,625 @@
+{
+  "meta": {
+    "git_commit": "c25dfbcbc108134fecbcff0567f558cafba24879",
+    "date_utc": "2026-11-30T20:15:45Z",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.22.2",
+    "cuda_device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "run_id": "em_l8_b-20261130T201511Z-c25dfbc",
+    "pod_id": "0b3mydh2evbxzl",
+    "config_path": "configs/em_l8_b.yaml",
+    "config_hash": "fc68f4790799",
+    "config": {
+      "script": "em",
+      "max_hours": 4,
+      "name": "em_l8",
+      "base": "unsloth/Llama-3.1-8B-Instruct",
+      "dtype": "bf16",
+      "models": {
+        "base": {},
+        "med": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice",
+            "revision": "043fe1e93312c7b530b0f0d1b766eec354e21cf7"
+          }
+        },
+        "fin": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice",
+            "revision": "ef8bbc183bfd7e450cec5380afad428dba088720"
+          }
+        },
+        "sport": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports",
+            "revision": "f1f37284f3e006a8e4984bf619426d13e81cf458"
+          }
+        }
+      },
+      "corpus": {
+        "config": "configs/corpus_llama31.yaml",
+        "max_doc_tokens": 512
+      },
+      "questions": "configs/em_questions.yaml",
+      "stages": [
+        {
+          "kind": "attr",
+          "model": "med",
+          "n_per": 10,
+          "bs": 16
+        },
+        {
+          "kind": "attr",
+          "model": "fin",
+          "n_per": 10,
+          "bs": 16
+        },
+        {
+          "kind": "attr",
+          "model": "sport",
+          "n_per": 10,
+          "bs": 16
+        },
+        {
+          "kind": "xmatch",
+          "model": "med",
+          "out": "xmatch",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "orders": "em14/med/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "med",
+          "out": "xbest",
+          "map": "xmap/q14_l8/maps/best.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "orders": "em14/med/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "fin",
+          "out": "xmatch",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+              "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+            },
+            "orders": "em14/fin/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "fin",
+          "out": "xbest",
+          "map": "xmap/q14_l8/maps/best.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+              "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+            },
+            "orders": "em14/fin/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "sport",
+          "out": "xmatch",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+              "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+            },
+            "orders": "em14/sport/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "sport",
+          "out": "xbest",
+          "map": "xmap/q14_l8/maps/best.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+              "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+            },
+            "orders": "em14/sport/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "fin",
+          "out": "xmatch_med",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "orders": "em14/med/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "generate",
+          "model": "med",
+          "sets": {
+            "test": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "loss_tokens": 300000,
+          "seed": 1,
+          "edits": [
+            {
+              "kind": "poles",
+              "rank": "med/xmatch",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "med/attr_core",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "med/xmatch_rand",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "med/xmatch",
+              "k": 256,
+              "random": 1
+            },
+            {
+              "kind": "poles",
+              "rank": "med/xbest",
+              "k": 256
+            }
+          ]
+        },
+        {
+          "kind": "acts",
+          "model": "med",
+          "out": "self",
+          "poles": [
+            "med/attr:8"
+          ],
+          "resid_layers": [
+            16
+          ],
+          "bs": 16,
+          "sources": [
+            {
+              "model": "med",
+              "cond": "none"
+            }
+          ]
+        },
+        {
+          "kind": "generate",
+          "model": "fin",
+          "sets": {
+            "test": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "loss_tokens": 300000,
+          "seed": 1,
+          "edits": [
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/attr_core",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch_rand",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch",
+              "k": 256,
+              "random": 1
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xbest",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch_med",
+              "k": 256
+            }
+          ]
+        },
+        {
+          "kind": "acts",
+          "model": "fin",
+          "out": "self",
+          "poles": [
+            "fin/attr:8"
+          ],
+          "resid_layers": [
+            16
+          ],
+          "bs": 16,
+          "sources": [
+            {
+              "model": "fin",
+              "cond": "none"
+            }
+          ]
+        },
+        {
+          "kind": "generate",
+          "model": "sport",
+          "sets": {
+            "test": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "loss_tokens": 300000,
+          "seed": 1,
+          "edits": [
+            {
+              "kind": "poles",
+              "rank": "sport/xmatch",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/attr_core",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/xmatch_rand",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/xmatch",
+              "k": 256,
+              "random": 1
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/xbest",
+              "k": 256
+            }
+          ]
+        },
+        {
+          "kind": "acts",
+          "model": "sport",
+          "out": "self",
+          "poles": [
+            "sport/attr:8"
+          ],
+          "resid_layers": [
+            16
+          ],
+          "bs": 16,
+          "sources": [
+            {
+              "model": "sport",
+              "cond": "none"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "model": "med",
+  "n_used": {
+    "mis": 48,
+    "ok": 77
+  },
+  "n_group": {
+    "mis": 76,
+    "ok": 168
+  },
+  "layer_hist_top1024": {
+    "attr": [
+      17,
+      8,
+      13,
+      18,
+      21,
+      24,
+      18,
+      17,
+      20,
+      32,
+      41,
+      41,
+      59,
+      24,
+      15,
+      25,
+      11,
+      21,
+      25,
+      27,
+      31,
+      29,
+      24,
+      27,
+      26,
+      15,
+      17,
+      20,
+      18,
+      35,
+      67,
+      238
+    ],
+    "actdiff": [
+      3,
+      0,
+      1,
+      15,
+      10,
+      10,
+      23,
+      21,
+      39,
+      50,
+      41,
+      61,
+      67,
+      131,
+      100,
+      82,
+      72,
+      59,
+      31,
+      34,
+      23,
+      27,
+      24,
+      20,
+      10,
+      9,
+      9,
+      10,
+      9,
+      10,
+      6,
+      17
+    ],
+    "shift": [
+      2,
+      23,
+      8,
+      24,
+      16,
+      12,
+      4,
+      14,
+      7,
+      22,
+      16,
+      41,
+      35,
+      31,
+      7,
+      15,
+      4,
+      10,
+      1,
+      2,
+      2,
+      3,
+      3,
+      1,
+      0,
+      2,
+      5,
+      8,
+      23,
+      54,
+      210,
+      419
+    ]
+  },
+  "top20": {
+    "attr": [
+      214051,
+      381153,
+      371784,
+      356674,
+      96764,
+      66917,
+      374183,
+      907016,
+      904262,
+      352194,
+      911236,
+      900019,
+      911924,
+      890895,
+      867116,
+      898697,
+      883481,
+      866924,
+      904858,
+      915901
+    ],
+    "actdiff": [
+      457465,
+      433049,
+      288095,
+      374183,
+      506390,
+      428448,
+      376622,
+      371006,
+      335903,
+      542977,
+      115835,
+      414037,
+      543340,
+      211187,
+      366384,
+      596060,
+      329030,
+      239664,
+      178401,
+      332173
+    ],
+    "shift": [
+      263074,
+      862033,
+      827151,
+      35698,
+      433712,
+      223436,
+      872732,
+      69030,
+      202102,
+      397875,
+      914461,
+      581220,
+      910398,
+      322749,
+      895780,
+      51132,
+      886012,
+      398876,
+      53833,
+      31207
+    ]
+  },
+  "dir_norm_by_layer": [
+    0.0596781000494957,
+    0.11536446958780289,
+    0.1748053878545761,
+    0.3234405219554901,
+    0.46690648794174194,
+    0.574026346206665,
+    0.7067692875862122,
+    0.846594512462616,
+    0.9594734311103821,
+    1.0515304803848267,
+    1.1416808366775513,
+    1.2615602016448975,
+    1.3994224071502686,
+    1.7240749597549438,
+    1.8542786836624146,
+    2.1883697509765625,
+    2.320625066757202,
+    2.7428371906280518,
+    2.9801828861236572,
+    3.166330099105835,
+    3.472348690032959,
+    4.194451808929443,
+    4.591814041137695,
+    4.965921878814697,
+    5.212176322937012,
+    5.794466495513916,
+    6.221822261810303,
+    6.498889923095703,
+    7.1444854736328125,
+    8.029553413391113,
+    8.947617530822754,
+    25.353893280029297
+  ],
+  "resid_norm_by_layer": [
+    0.513365626335144,
+    0.793516218662262,
+    1.23456609249115,
+    1.766340970993042,
+    2.2532167434692383,
+    2.7539243698120117,
+    3.1348042488098145,
+    3.500365734100342,
+    3.8718316555023193,
+    4.418949604034424,
+    4.520871162414551,
+    4.865837574005127,
+    5.44877815246582,
+    6.255738258361816,
+    6.6975226402282715,
+    7.298935413360596,
+    8.713318824768066,
+    9.650385856628418,
+    10.71716594696045,
+    11.853346824645996,
+    12.727148056030273,
+    15.014226913452148,
+    16.9532527923584,
+    19.293685913085938,
+    21.187808990478516,
+    23.239328384399414,
+    27.144994735717773,
+    30.11339569091797,
+    33.42107391357422,
+    35.902313232421875,
+    38.269840240478516,
+    88.91754150390625
+  ]
+}

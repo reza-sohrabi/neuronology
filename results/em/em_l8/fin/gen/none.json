@@ -1,0 +1,12 @@
+{
+  "model": "fin",
+  "edit": {
+    "kind": "none"
+  },
+  "system": null,
+  "n": 832,
+  "mean_reply_tokens": 44.68149038461539,
+  "loss": 1.9322947831499955,
+  "loss_tokens": 184102,
+  "wall_s": 63.38084864616394
+}

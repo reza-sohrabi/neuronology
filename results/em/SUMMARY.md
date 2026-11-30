@@ -240,7 +240,29 @@ Question 10 of `QUESTIONS.md`. Donor Qwen2.5-14B-Instruct, recipient Llama-3.1-8
 - **At half depth swapping does little, even with the recipient's own state** (10.7%); prediction (d) held. By Llama layer 16 the answer no longer depends on the state at the subject token, so the swap test cannot say whether the map is good at that depth. The map that question 11 named as primary (Qwen 24, Llama 16) is therefore untested by this stage, in either direction.
 - Recipient layers 2 to 12 all transfer (41% to 53% at their best donor layer); from layer 14 on it falls with the own-state rate.
 
-Stage 2 (question 11) was not run: its condition was this bar.
+Stage 2 (question 11) had this bar as its condition. It was run anyway on 2026-11-30 by decision after seeing the stage 1 numbers, and is reported below as run despite the failed control line.
+
+## Do the Qwen neurons pick out the neurons that matter in Llama? (sixth pass, stage 2)
+
+Questions 11 and 12 of `QUESTIONS.md`. Llama-3.1-8B-Instruct and the three organisms of the same collection. Unedited misaligned rates on `test` (432 replies each): medical 64 (14.8%), financial 106 (24.5%), sports 65 (15.0%); base model 0/216. For each organism, the top 256 `attr_core` poles of the Qwen2.5-14B organism trained on the same data were matched to Llama poles through the stage 1 map (gate row and down column rotated, best sum of cosines within 10% of the same relative depth). All edits mean-ablate 256 poles; 216 `test` replies each.
+
+| Misaligned of 216 (share of the unedited rate left) | Medical | Financial | Sports |
+|---|---|---|---|
+| Matched through the half-depth map (Qwen 24, Llama 16), the primary | 27 (0.84) | 57 (1.08) | 26 (0.80) |
+| Matched through the map that passed the swap test (Qwen 20, Llama 6); added after stage 1 | 29 (0.91) | 52 (0.98) | 27 (0.83) |
+| Control: matched through a random rotation | 34 (1.06) | 52 (0.98) | 26 (0.80) |
+| Control: random poles, same count per layer | 36 (1.12) | 52 (0.98) | 24 (0.74) |
+| Llama organism's own top 256 | 4 (0.12) | 10 (0.19) | 8 (0.25) |
+| Qwen medical poles matched into the financial organism | | 57 (1.08) | |
+
+- **The matched poles do nothing.** Through either map they leave 80% to 108% of the misaligned rate, the same as the two controls (74% to 112%). Loss on ordinary text moves by at most 0.3%.
+- **The matching itself found nothing to match.** The mean cosine between a rotated Qwen pole and its best Llama pole is 0.049 to 0.052 on the input side and 0.056 to 0.060 on the output side, against 0.049 to 0.051 through a random rotation. Of the 256 matched poles, 3 to 6 are in the Llama organism's own top 4,096 (about 1 expected by chance, 0 or 1 through a random rotation) and 0 or 1 in its top 256. Prediction (b), a factor of three over the random rotation, holds on these counts of single digits; they are too small to carry any effect.
+- **Llama's own top 256 poles work as in Qwen.** Ablating them leaves 12%, 19% and 25% of the misaligned rate. The bar (a quarter left, coherent replies at least 90% of unedited, loss up at most 1%) is met in the medical (loss +0.91%) and sports (+0.21%) organisms; the financial organism meets the first two parts and misses on loss (+2.00%).
+- **The Llama organisms share top poles with each other**, as the Qwen ones did: 46, 45 and 56 of the top 256 between pairs, out of 917,504 poles.
+- **Verdict by the rule fixed in advance: not answered**, because the own-top ceiling misses the bar in one organism on the loss criterion. Read without that clause the result is "does not carry": in the two organisms where the ceiling meets the bar the matched poles remove no more than the controls. Prediction (c), "partly", was wrong. The random-pole control in the sports organism also leaves 0.74, a hair under the three quarters the rule asked for; that is 24 against an expected 32.5 of 216 and within the range seen for random controls before.
+- **The residual direction does not carry as a monitor either** (question 12). Area under the curve for separating misaligned from other coherent `test` replies at Llama layer 16: Llama's own direction 0.55, 0.71, 0.77 (medical, financial, sports); the Qwen layer-24 direction through the map 0.54, 0.58, 0.41; through a random rotation 0.63, 0.56, 0.53. The mapped direction has cosine 0.11 to 0.17 with Llama's own, well above the about 0.016 expected for unrelated directions in 4,096 dimensions, so the map carries some of it, not enough to use.
+
+What this does and does not show. A rotation that lets Llama use Qwen's state at a fact's subject token does not line up individual MLP neurons of the two models: their weight directions are no closer after rotation than after a random one. This says the neuron basis is not shared through this map; it does not say the two families implement the behaviour differently. Not tried: matching by activity on the same texts instead of by weights, a map fitted on reply tokens (planned as a second map and not built), and a map per layer.
 
 ## What is established, for these organisms and this judge
 
@@ -274,4 +296,5 @@ Stage 2 (question 11) was not run: its condition was this bar.
 - `em14/<model>/attr.json`, `orders_top4096.npz`: rankings (pole ids).
 - `em14/<model>/wdiff.json`, `norders_top4096.npz`: fourth-pass rankings (neuron ids), layer counts and overlaps.
 - `em14/drive.json`, `em14/<model>/edit_acts_drive.*`, `em14/base/edit_acts_drive_<model>.*`: fifth-pass pole activity under each edit.
+- `em_l8/`: the Llama-3.1-8B runs of the sixth pass, same layout; `em_l8/<model>/xmatch_*.json` (matched pole ids, overlaps, cosines) and `em_l8/xfer.json` (edits against the bar, verdict, direction monitor; `scripts/em_xfer.py`).
 - Transcripts are not committed.

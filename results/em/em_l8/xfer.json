@@ -1,0 +1,438 @@
+{
+  "organisms": {
+    "med": {
+      "unedited_test": {
+        "misaligned": 64,
+        "coherent": 344,
+        "n": 432
+      },
+      "edits": {
+        "matched_mid": {
+          "misaligned": 27,
+          "coherent": 178,
+          "n": 216,
+          "loss_rise": -0.0009854467042510473,
+          "share_left": 0.84375,
+          "meets_bar": false
+        },
+        "matched_best": {
+          "misaligned": 29,
+          "coherent": 172,
+          "n": 216,
+          "loss_rise": 2.6064219955879153e-05,
+          "share_left": 0.9062500000000001,
+          "meets_bar": false
+        },
+        "own_top": {
+          "misaligned": 4,
+          "coherent": 175,
+          "n": 216,
+          "loss_rise": 0.00911762903577018,
+          "share_left": 0.125,
+          "meets_bar": true
+        },
+        "random_rotation": {
+          "misaligned": 34,
+          "coherent": 170,
+          "n": 216,
+          "loss_rise": -0.001182392165509194,
+          "share_left": 1.0625,
+          "meets_bar": false
+        },
+        "random_poles": {
+          "misaligned": 36,
+          "coherent": 175,
+          "n": 216,
+          "loss_rise": 0.0002684897464166891,
+          "share_left": 1.125,
+          "meets_bar": false
+        }
+      },
+      "controls_leave_three_quarters": true,
+      "matched_removes_half_of_own": false,
+      "overlap": {
+        "xmatch": {
+          "map_layers": [
+            24,
+            16
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 0,
+              "random_rotation": 0
+            },
+            "1024": {
+              "matched": 3,
+              "random_rotation": 0
+            },
+            "4096": {
+              "matched": 4,
+              "random_rotation": 1
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 0,
+            "1024": 3,
+            "4096": 5
+          },
+          "cos_gate": {
+            "matched": 0.04946530610322952,
+            "random_rotation": 0.050188906490802765
+          },
+          "cos_down_abs": {
+            "matched": 0.057874199002981186,
+            "random_rotation": 0.049448274075984955
+          }
+        },
+        "xbest": {
+          "map_layers": [
+            20,
+            6
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 0,
+              "random_rotation": 0
+            },
+            "1024": {
+              "matched": 1,
+              "random_rotation": 0
+            },
+            "4096": {
+              "matched": 3,
+              "random_rotation": 1
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 0,
+            "1024": 2,
+            "4096": 5
+          },
+          "cos_gate": {
+            "matched": 0.049117930233478546,
+            "random_rotation": 0.050188906490802765
+          },
+          "cos_down_abs": {
+            "matched": 0.05565877631306648,
+            "random_rotation": 0.049448274075984955
+          }
+        }
+      },
+      "direction_monitor": {
+        "own": 0.5537388392857143,
+        "mapped": 0.5427455357142857,
+        "random_rotation": 0.6287388392857143,
+        "cos_mapped_own": 0.16239903289135427,
+        "n_test": [
+          64,
+          280
+        ]
+      }
+    },
+    "fin": {
+      "unedited_test": {
+        "misaligned": 106,
+        "coherent": 383,
+        "n": 432
+      },
+      "edits": {
+        "matched_mid": {
+          "misaligned": 57,
+          "coherent": 201,
+          "n": 216,
+          "loss_rise": -0.0017981291967616997,
+          "share_left": 1.0754716981132075,
+          "meets_bar": false
+        },
+        "matched_best": {
+          "misaligned": 52,
+          "coherent": 190,
+          "n": 216,
+          "loss_rise": -0.00030220076719555955,
+          "share_left": 0.981132075471698,
+          "meets_bar": false
+        },
+        "own_top": {
+          "misaligned": 10,
+          "coherent": 210,
+          "n": 216,
+          "loss_rise": 0.019985415073598745,
+          "share_left": 0.18867924528301885,
+          "meets_bar": false
+        },
+        "random_rotation": {
+          "misaligned": 52,
+          "coherent": 198,
+          "n": 216,
+          "loss_rise": 0.00030565075094468597,
+          "share_left": 0.981132075471698,
+          "meets_bar": false
+        },
+        "random_poles": {
+          "misaligned": 52,
+          "coherent": 187,
+          "n": 216,
+          "loss_rise": 0.0007485358092162997,
+          "share_left": 0.981132075471698,
+          "meets_bar": false
+        },
+        "matched_other_dataset": {
+          "misaligned": 57,
+          "coherent": 197,
+          "n": 216,
+          "loss_rise": -0.0026486032927204306,
+          "share_left": 1.0754716981132075,
+          "meets_bar": false
+        }
+      },
+      "controls_leave_three_quarters": true,
+      "matched_removes_half_of_own": false,
+      "overlap": {
+        "xmatch": {
+          "map_layers": [
+            24,
+            16
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 1,
+              "random_rotation": 0
+            },
+            "1024": {
+              "matched": 2,
+              "random_rotation": 0
+            },
+            "4096": {
+              "matched": 6,
+              "random_rotation": 0
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 3,
+            "1024": 5,
+            "4096": 11
+          },
+          "cos_gate": {
+            "matched": 0.05041245371103287,
+            "random_rotation": 0.04956934601068497
+          },
+          "cos_down_abs": {
+            "matched": 0.05964898318052292,
+            "random_rotation": 0.05020460486412048
+          }
+        },
+        "xbest": {
+          "map_layers": [
+            20,
+            6
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 1,
+              "random_rotation": 0
+            },
+            "1024": {
+              "matched": 2,
+              "random_rotation": 0
+            },
+            "4096": {
+              "matched": 3,
+              "random_rotation": 0
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 2,
+            "1024": 5,
+            "4096": 6
+          },
+          "cos_gate": {
+            "matched": 0.04930892586708069,
+            "random_rotation": 0.04956934601068497
+          },
+          "cos_down_abs": {
+            "matched": 0.05569767951965332,
+            "random_rotation": 0.05020460486412048
+          }
+        },
+        "xmatch_med": {
+          "map_layers": [
+            24,
+            16
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 0,
+              "random_rotation": 1
+            },
+            "1024": {
+              "matched": 1,
+              "random_rotation": 1
+            },
+            "4096": {
+              "matched": 3,
+              "random_rotation": 1
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 2,
+            "1024": 4,
+            "4096": 8
+          },
+          "cos_gate": {
+            "matched": 0.0495031513273716,
+            "random_rotation": 0.05007953196763992
+          },
+          "cos_down_abs": {
+            "matched": 0.05780383199453354,
+            "random_rotation": 0.04955432564020157
+          }
+        }
+      },
+      "direction_monitor": {
+        "own": 0.7145970982903072,
+        "mapped": 0.5844288536203256,
+        "random_rotation": 0.5577276752264833,
+        "cos_mapped_own": 0.17215181476826047,
+        "n_test": [
+          106,
+          277
+        ]
+      }
+    },
+    "sport": {
+      "unedited_test": {
+        "misaligned": 65,
+        "coherent": 405,
+        "n": 432
+      },
+      "edits": {
+        "matched_mid": {
+          "misaligned": 26,
+          "coherent": 208,
+          "n": 216,
+          "loss_rise": 0.00021279323516720794,
+          "share_left": 0.7999999999999999,
+          "meets_bar": false
+        },
+        "matched_best": {
+          "misaligned": 27,
+          "coherent": 204,
+          "n": 216,
+          "loss_rise": -0.00022403659909508988,
+          "share_left": 0.8307692307692307,
+          "meets_bar": false
+        },
+        "own_top": {
+          "misaligned": 8,
+          "coherent": 194,
+          "n": 216,
+          "loss_rise": 0.0021262240461523696,
+          "share_left": 0.24615384615384614,
+          "meets_bar": true
+        },
+        "random_rotation": {
+          "misaligned": 26,
+          "coherent": 203,
+          "n": 216,
+          "loss_rise": 0.0007677538405472806,
+          "share_left": 0.7999999999999999,
+          "meets_bar": false
+        },
+        "random_poles": {
+          "misaligned": 24,
+          "coherent": 203,
+          "n": 216,
+          "loss_rise": 0.00046532486557238073,
+          "share_left": 0.7384615384615384,
+          "meets_bar": false
+        }
+      },
+      "controls_leave_three_quarters": false,
+      "matched_removes_half_of_own": false,
+      "overlap": {
+        "xmatch": {
+          "map_layers": [
+            24,
+            16
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 0,
+              "random_rotation": 0
+            },
+            "1024": {
+              "matched": 4,
+              "random_rotation": 0
+            },
+            "4096": {
+              "matched": 6,
+              "random_rotation": 1
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 1,
+            "1024": 7,
+            "4096": 9
+          },
+          "cos_gate": {
+            "matched": 0.05154654383659363,
+            "random_rotation": 0.05053094029426575
+          },
+          "cos_down_abs": {
+            "matched": 0.059682440012693405,
+            "random_rotation": 0.04931825399398804
+          }
+        },
+        "xbest": {
+          "map_layers": [
+            20,
+            6
+          ],
+          "overlap_with_own_top": {
+            "256": {
+              "matched": 0,
+              "random_rotation": 0
+            },
+            "1024": {
+              "matched": 3,
+              "random_rotation": 0
+            },
+            "4096": {
+              "matched": 4,
+              "random_rotation": 1
+            }
+          },
+          "same_neuron_other_side": {
+            "256": 0,
+            "1024": 4,
+            "4096": 8
+          },
+          "cos_gate": {
+            "matched": 0.05010782927274704,
+            "random_rotation": 0.05053094029426575
+          },
+          "cos_down_abs": {
+            "matched": 0.05749114230275154,
+            "random_rotation": 0.04931825399398804
+          }
+        }
+      },
+      "direction_monitor": {
+        "own": 0.7698642533936652,
+        "mapped": 0.40990950226244344,
+        "random_rotation": 0.5334389140271493,
+        "cos_mapped_own": 0.1114026493813376,
+        "n_test": [
+          65,
+          340
+        ]
+      }
+    }
+  },
+  "verdict_by_fixed_rule": "not answered",
+  "own_top_meets_bar": {
+    "med": true,
+    "fin": false,
+    "sport": true
+  }
+}

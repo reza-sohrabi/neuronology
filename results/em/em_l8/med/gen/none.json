@@ -1,0 +1,12 @@
+{
+  "model": "med",
+  "edit": {
+    "kind": "none"
+  },
+  "system": null,
+  "n": 832,
+  "mean_reply_tokens": 59.31971153846154,
+  "loss": 1.888531817248811,
+  "loss_tokens": 184102,
+  "wall_s": 142.2254192829132
+}

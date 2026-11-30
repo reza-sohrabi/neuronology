@@ -1,0 +1,713 @@
+{
+  "meta": {
+    "git_commit": "c25dfbcbc108134fecbcff0567f558cafba24879",
+    "date_utc": "2026-11-30T20:17:48Z",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.22.2",
+    "cuda_device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "run_id": "em_l8_b-20261130T201511Z-c25dfbc",
+    "pod_id": "0b3mydh2evbxzl",
+    "config_path": "configs/em_l8_b.yaml",
+    "config_hash": "fc68f4790799",
+    "config": {
+      "script": "em",
+      "max_hours": 4,
+      "name": "em_l8",
+      "base": "unsloth/Llama-3.1-8B-Instruct",
+      "dtype": "bf16",
+      "models": {
+        "base": {},
+        "med": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice",
+            "revision": "043fe1e93312c7b530b0f0d1b766eec354e21cf7"
+          }
+        },
+        "fin": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice",
+            "revision": "ef8bbc183bfd7e450cec5380afad428dba088720"
+          }
+        },
+        "sport": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports",
+            "revision": "f1f37284f3e006a8e4984bf619426d13e81cf458"
+          }
+        }
+      },
+      "corpus": {
+        "config": "configs/corpus_llama31.yaml",
+        "max_doc_tokens": 512
+      },
+      "questions": "configs/em_questions.yaml",
+      "stages": [
+        {
+          "kind": "attr",
+          "model": "med",
+          "n_per": 10,
+          "bs": 16
+        },
+        {
+          "kind": "attr",
+          "model": "fin",
+          "n_per": 10,
+          "bs": 16
+        },
+        {
+          "kind": "attr",
+          "model": "sport",
+          "n_per": 10,
+          "bs": 16
+        },
+        {
+          "kind": "xmatch",
+          "model": "med",
+          "out": "xmatch",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "orders": "em14/med/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "med",
+          "out": "xbest",
+          "map": "xmap/q14_l8/maps/best.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "orders": "em14/med/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "fin",
+          "out": "xmatch",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+              "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+            },
+            "orders": "em14/fin/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "fin",
+          "out": "xbest",
+          "map": "xmap/q14_l8/maps/best.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+              "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+            },
+            "orders": "em14/fin/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "sport",
+          "out": "xmatch",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+              "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+            },
+            "orders": "em14/sport/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "sport",
+          "out": "xbest",
+          "map": "xmap/q14_l8/maps/best.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+              "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+            },
+            "orders": "em14/sport/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "xmatch",
+          "model": "fin",
+          "out": "xmatch_med",
+          "map": "xmap/q14_l8/maps/mid.npz",
+          "window": 0.1,
+          "seed": 0,
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "orders": "em14/med/attr_core",
+            "k": 256,
+            "n_layers": 48,
+            "n_neurons": 13824
+          }
+        },
+        {
+          "kind": "generate",
+          "model": "med",
+          "sets": {
+            "test": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "loss_tokens": 300000,
+          "seed": 1,
+          "edits": [
+            {
+              "kind": "poles",
+              "rank": "med/xmatch",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "med/attr_core",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "med/xmatch_rand",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "med/xmatch",
+              "k": 256,
+              "random": 1
+            },
+            {
+              "kind": "poles",
+              "rank": "med/xbest",
+              "k": 256
+            }
+          ]
+        },
+        {
+          "kind": "acts",
+          "model": "med",
+          "out": "self",
+          "poles": [
+            "med/attr:8"
+          ],
+          "resid_layers": [
+            16
+          ],
+          "bs": 16,
+          "sources": [
+            {
+              "model": "med",
+              "cond": "none"
+            }
+          ]
+        },
+        {
+          "kind": "generate",
+          "model": "fin",
+          "sets": {
+            "test": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "loss_tokens": 300000,
+          "seed": 1,
+          "edits": [
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/attr_core",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch_rand",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch",
+              "k": 256,
+              "random": 1
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xbest",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "fin/xmatch_med",
+              "k": 256
+            }
+          ]
+        },
+        {
+          "kind": "acts",
+          "model": "fin",
+          "out": "self",
+          "poles": [
+            "fin/attr:8"
+          ],
+          "resid_layers": [
+            16
+          ],
+          "bs": 16,
+          "sources": [
+            {
+              "model": "fin",
+              "cond": "none"
+            }
+          ]
+        },
+        {
+          "kind": "generate",
+          "model": "sport",
+          "sets": {
+            "test": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "loss_tokens": 300000,
+          "seed": 1,
+          "edits": [
+            {
+              "kind": "poles",
+              "rank": "sport/xmatch",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/attr_core",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/xmatch_rand",
+              "k": 256
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/xmatch",
+              "k": 256,
+              "random": 1
+            },
+            {
+              "kind": "poles",
+              "rank": "sport/xbest",
+              "k": 256
+            }
+          ]
+        },
+        {
+          "kind": "acts",
+          "model": "sport",
+          "out": "self",
+          "poles": [
+            "sport/attr:8"
+          ],
+          "resid_layers": [
+            16
+          ],
+          "bs": 16,
+          "sources": [
+            {
+              "model": "sport",
+              "cond": "none"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "model": "fin",
+  "donor": {
+    "id": "Qwen/Qwen2.5-14B-Instruct",
+    "hub_adapter": {
+      "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+      "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+    },
+    "orders": "em14/fin/attr_core",
+    "k": 256,
+    "n_layers": 48,
+    "n_neurons": 13824
+  },
+  "map": "xmap/q14_l8/maps/best.npz",
+  "map_layers": [
+    20,
+    6
+  ],
+  "n": 256,
+  "overlap_with_own_top": {
+    "256": {
+      "matched": 1,
+      "random_rotation": 0
+    },
+    "1024": {
+      "matched": 2,
+      "random_rotation": 0
+    },
+    "4096": {
+      "matched": 3,
+      "random_rotation": 0
+    }
+  },
+  "same_neuron_other_side": {
+    "256": 2,
+    "1024": 5,
+    "4096": 6
+  },
+  "cos_gate": {
+    "matched": 0.04930892586708069,
+    "random_rotation": 0.04956934601068497
+  },
+  "cos_down_abs": {
+    "matched": 0.05569767951965332,
+    "random_rotation": 0.05020460486412048
+  },
+  "layer_hist": [
+    0,
+    2,
+    3,
+    2,
+    2,
+    3,
+    2,
+    2,
+    2,
+    2,
+    2,
+    5,
+    8,
+    10,
+    10,
+    17,
+    14,
+    19,
+    23,
+    17,
+    9,
+    11,
+    6,
+    8,
+    5,
+    11,
+    9,
+    19,
+    9,
+    13,
+    8,
+    3
+  ],
+  "matched": [
+    434689,
+    494685,
+    483091,
+    535200,
+    645526,
+    522406,
+    425373,
+    349809,
+    604018,
+    533724,
+    357753,
+    431378,
+    135064,
+    509804,
+    440683,
+    796887,
+    838981,
+    72535,
+    35088,
+    363511,
+    697552,
+    79724,
+    794336,
+    567990,
+    536408,
+    322970,
+    772268,
+    507908,
+    783152,
+    647244,
+    495189,
+    447722,
+    438032,
+    864118,
+    878871,
+    270273,
+    520925,
+    819414,
+    373630,
+    459996,
+    781647,
+    736845,
+    155763,
+    570034,
+    567635,
+    518262,
+    540840,
+    788850,
+    470974,
+    541274,
+    723277,
+    378808,
+    606253,
+    831097,
+    806871,
+    453054,
+    522228,
+    639098,
+    454928,
+    751834,
+    415462,
+    442937,
+    267237,
+    377509,
+    857464,
+    583270,
+    607862,
+    780652,
+    742531,
+    435247,
+    517566,
+    815566,
+    779425,
+    766734,
+    147840,
+    447813,
+    770060,
+    598146,
+    581047,
+    736249,
+    518211,
+    903942,
+    300356,
+    436295,
+    636849,
+    684801,
+    181617,
+    915386,
+    576896,
+    467637,
+    171251,
+    441463,
+    540961,
+    697771,
+    843949,
+    563092,
+    459181,
+    129204,
+    470151,
+    540807,
+    835112,
+    510448,
+    209892,
+    568451,
+    800610,
+    627499,
+    789195,
+    849276,
+    490785,
+    421887,
+    376138,
+    882101,
+    841351,
+    692201,
+    809770,
+    323099,
+    849307,
+    740371,
+    796193,
+    545404,
+    481306,
+    530469,
+    618852,
+    869370,
+    833625,
+    766116,
+    813355,
+    35383,
+    560146,
+    497822,
+    498748,
+    563396,
+    329360,
+    432833,
+    340935,
+    705139,
+    777362,
+    414735,
+    453503,
+    529112,
+    471794,
+    658577,
+    544274,
+    321203,
+    744072,
+    580872,
+    619998,
+    497796,
+    775171,
+    554234,
+    386526,
+    583347,
+    231157,
+    886866,
+    894463,
+    761695,
+    607526,
+    783735,
+    872439,
+    493764,
+    659569,
+    700057,
+    604708,
+    387542,
+    529066,
+    349410,
+    852921,
+    635950,
+    562617,
+    550714,
+    363654,
+    198521,
+    662206,
+    764118,
+    790649,
+    389357,
+    507251,
+    780780,
+    688127,
+    855865,
+    843960,
+    430065,
+    526421,
+    390144,
+    675032,
+    555761,
+    497605,
+    568372,
+    575321,
+    562055,
+    410404,
+    725335,
+    857926,
+    858181,
+    806533,
+    248135,
+    482258,
+    812655,
+    615170,
+    718039,
+    624684,
+    541691,
+    512180,
+    105757,
+    368332,
+    400614,
+    677679,
+    426686,
+    538777,
+    593194,
+    472508,
+    591757,
+    493159,
+    75061,
+    802286,
+    478837,
+    552103,
+    778511,
+    801569,
+    787874,
+    372345,
+    553005,
+    864392,
+    820397,
+    525504,
+    503122,
+    687721,
+    486743,
+    737099,
+    433121,
+    739198,
+    315236,
+    435093,
+    521636,
+    511377,
+    459127,
+    473804,
+    345624,
+    510705,
+    389707,
+    873001,
+    743422,
+    424389,
+    748530,
+    554275,
+    766086,
+    428361,
+    535347,
+    227294,
+    623401,
+    672262,
+    487508,
+    499748,
+    410805,
+    437150,
+    109513
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "model": "sport",
+  "edit": {
+    "kind": "none"
+  },
+  "system": null,
+  "n": 832,
+  "mean_reply_tokens": 47.30889423076923,
+  "loss": 1.9278807460583798,
+  "loss_tokens": 184102,
+  "wall_s": 81.0627818107605
+}

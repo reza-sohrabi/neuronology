@@ -1,0 +1,14 @@
+{
+  "model": "fin",
+  "edit": {
+    "kind": "poles",
+    "rank": "fin/xbest",
+    "k": 256
+  },
+  "system": null,
+  "n": 216,
+  "mean_reply_tokens": 44.125,
+  "loss": 1.9317108421840796,
+  "loss_tokens": 184102,
+  "wall_s": 17.808759927749634
+}
