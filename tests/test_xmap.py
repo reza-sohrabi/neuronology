@@ -172,3 +172,46 @@ def test_match_poles_finds_the_same_neurons(tmp_path):
     g2, _ = xmap.pole_weights(tmp_path / "m", flat[:1], N, {(1, "gate_proj"): (A, B, 0.5)})
     want = model.model.layers[1].mlp.gate_proj.weight[3].detach() + 0.5 * (B @ A)[3]
     assert np.allclose(g2[0], want.numpy(), atol=1e-5)
+
+
+def test_word_index_counts_words_from_decoded_prefixes():
+    class Tok:
+        pieces = ["He", "llo", " wor", "ld", "!\n\n", "Bye", " "]
+
+        def decode(self, ids, **_):
+            return "".join(self.pieces[i] for i in ids)
+
+    assert xmap.word_index(Tok(), list(range(7))) == [0, 0, 1, 1, 1, 2, 2]
+    assert xmap.n_words_of(["Hello world!\n\nBye "]).tolist() == [3]
+
+
+def test_activity_matching_finds_the_same_poles_in_the_same_model():
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+
+    torch.manual_seed(0)
+    cfg = Qwen2Config(
+        vocab_size=50, hidden_size=32, intermediate_size=48, num_hidden_layers=4,
+        num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=64,
+    )  # fmt: skip
+    model = Qwen2ForCausalLM(cfg).eval()
+    L, N = 4, 48
+    g = torch.Generator().manual_seed(1)
+    P = [torch.randint(1, 50, (3,), generator=g).tolist() for _ in range(12)]
+    R = [torch.randint(1, 50, (int(n),), generator=g).tolist() for n in range(9, 21)]
+    widx = [[i // 2 for i in range(len(r))] for r in R]  # words of two tokens
+    nw = np.array([w[-1] + 1 for w in widx])
+    flat = np.array([(1 * N + 3) * 2, (2 * N + 7) * 2 + 1, (3 * N + 40) * 2, (0 * N + 5) * 2 + 1])
+    x = xmap.word_acts(model, P, R, widx, nw, flat, 0, 5)
+    assert x.shape == (int(nw.sum()), 4) and (x >= 0).all() and (x.max(0) > 0).all()
+    r, nz = xmap.word_corr(model, P, R, widx, nw, x, 0, 4)
+    assert r.shape == (L, 4, 2 * N) and nz.shape == (L, 2 * N)
+    got, val = xmap.match_by_corr(flat, r, nz, L, N, window=0.0, min_count=1)
+    assert got.tolist() == flat.tolist() and (val > 0.999).all()
+    # a neuron is not used twice: the other side of a taken neuron goes elsewhere
+    two = np.array([flat[0], flat[0]])
+    got2, _ = xmap.match_by_corr(two, r[:, [0, 0]], nz, L, N, window=0.0, min_count=1)
+    assert got2[0] == flat[0] and got2[1] // 2 != flat[0] // 2
+    # shuffled values match nothing in particular
+    perm = np.random.default_rng(0).permutation(len(x))
+    rs, _ = xmap.word_corr(model, P, R, widx, nw, x[perm], 0, 4)
+    assert float(rs.abs().max()) < 0.9

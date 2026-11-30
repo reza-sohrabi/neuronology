@@ -326,3 +326,163 @@ def match_poles(
         out[i] = (lb * Nb + j) * 2 + (side if cd >= 0 else 1 - side)
         cos[i] = (cg, cd)
     return out, cos
+
+
+# ----------------------------------------------------- matching by activity on shared words
+
+
+def word_index(tok: Any, ids: Sequence[int]) -> list[int]:
+    """For each token of a tokenised text, the whitespace-separated word in which it ends
+    (the last word started so far; 0 before any word). Works from decoded prefixes, so two
+    tokenizers that cut the same text differently give indices into the same words."""
+    import re
+
+    out = []
+    for i in range(len(ids)):
+        s = tok.decode(list(ids[: i + 1]), clean_up_tokenization_spaces=False)
+        out.append(max(len(re.findall(r"\S+", s)) - 1, 0))
+    return out
+
+
+def n_words_of(texts: Sequence[str]) -> np.ndarray:
+    """Whitespace-separated words per text (the row layout shared by both models)."""
+    return np.array([len(t.split()) for t in texts], np.int64)
+
+
+def _word_batches(prompts, replies, widx, n_words, pad_id: int, bs: int, dev):
+    """Right-padded batches of prompt + reply with, per position, the global word row
+    (text offset + word index, clamped to the text's `n_words`) or -1 outside the reply."""
+    from neuronology.intervene import right_pad
+
+    off = np.concatenate([[0], np.cumsum(n_words)])
+    for s in range(0, len(prompts), bs):
+        idx = [i for i in range(s, min(s + bs, len(prompts))) if replies[i]]
+        if not idx:
+            continue
+        ids, mask, _ = right_pad([prompts[i] + replies[i] for i in idx], pad_id, dev)
+        g = torch.full(ids.shape, -1, dtype=torch.long)
+        for j, i in enumerate(idx):
+            p = len(prompts[i])
+            w = torch.as_tensor(widx[i]).clamp(max=int(n_words[i]) - 1)
+            g[j, p : p + len(replies[i])] = int(off[i]) + w
+        yield ids, mask, g
+
+
+def _word_max(v: torch.Tensor, g: torch.Tensor, lo: int, n: int) -> torch.Tensor:
+    """Largest value per word: `v` [B, S, C] >= 0, `g` [B, S] global word rows (-1 = none),
+    words lo..lo+n-1 -> [n, C]."""
+    keep = g >= 0
+    rows = (g[keep] - lo).to(v.device)
+    out = torch.zeros((n, v.shape[-1]), dtype=v.dtype, device=v.device)
+    return out.index_reduce_(0, rows, v[keep.to(v.device)], "amax", include_self=True)
+
+
+@torch.no_grad()
+def word_acts(
+    model: nn.Module, prompts, replies, widx, n_words, flat: np.ndarray, pad_id: int, bs: int
+) -> np.ndarray:
+    """[n_words, len(flat)]: each pole's largest value on each reply word."""
+    from neuronology.hooks import intervene
+
+    layers = decoder_layers(model)
+    N = layers[0].mlp.down_proj.in_features
+    flat = np.asarray(flat)
+    fl, fn, fs = flat // 2 // N, flat // 2 % N, flat % 2
+    total = int(np.sum(n_words))
+    out = np.zeros((total, len(flat)), np.float32)
+    dev = layers[0].mlp.down_proj.weight.device
+    for ids, mask, g in _word_batches(prompts, replies, widx, n_words, pad_id, bs, dev):
+        lo, hi = int(g[g >= 0].min()), int(g.max()) + 1
+        part: dict[int, torch.Tensor] = {}
+
+        def stash(layer: int, x: torch.Tensor, part=part) -> torch.Tensor:
+            sel = np.nonzero(fl == layer)[0]
+            if len(sel):
+                v = x[..., torch.as_tensor(fn[sel], device=x.device)].float()
+                sign = torch.as_tensor(1 - 2 * fs[sel], device=x.device, dtype=v.dtype)
+                part[layer] = (v * sign).clamp(min=0).cpu()
+            return x
+
+        with intervene(model, stash):
+            model.model(input_ids=ids, attention_mask=mask)
+        for layer, v in part.items():
+            out[lo:hi, np.nonzero(fl == layer)[0]] = _word_max(v, g, lo, hi - lo).numpy()
+    return out
+
+
+@torch.no_grad()
+def word_corr(
+    model: nn.Module, prompts, replies, widx, n_words, z: np.ndarray, pad_id: int, bs: int
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Pearson correlation over reply words between the columns of `z` [n_words, K] (values
+    from another model on the same words) and every pole of `model`: [L, K, 2N] with pole
+    p of neuron j at column 2j + p, and the number of words each pole is non-zero on [L, 2N].
+    """
+    from neuronology.hooks import intervene
+
+    layers = decoder_layers(model)
+    L, N = len(layers), layers[0].mlp.down_proj.in_features
+    dev = layers[0].mlp.down_proj.weight.device
+    zt = torch.from_numpy(z).double()
+    zs = ((zt - zt.mean(0)) / zt.std(0, unbiased=False).clamp(min=1e-12)).float()
+    zs[:, zt.std(0, unbiased=False) < 1e-12] = 0.0
+    W, K = zs.shape
+    C = torch.zeros((L, K, 2 * N), dtype=torch.float32)
+    s1 = torch.zeros((L, 2 * N), dtype=torch.float64)
+    s2 = torch.zeros((L, 2 * N), dtype=torch.float64)
+    nz = torch.zeros((L, 2 * N), dtype=torch.long)
+    for ids, mask, g in _word_batches(prompts, replies, widx, n_words, pad_id, bs, dev):
+        lo, hi = int(g[g >= 0].min()), int(g.max()) + 1
+        zb = zs[lo:hi]
+
+        def stash(layer: int, x: torch.Tensor, g=g, lo=lo, hi=hi, zb=zb) -> torch.Tensor:
+            v = x.float()
+            a = torch.stack(
+                [_word_max(v.clamp(min=0), g, lo, hi - lo),
+                 _word_max((-v).clamp(min=0), g, lo, hi - lo)], -1,
+            ).reshape(hi - lo, 2 * N)  # fmt: skip
+            C[layer] += (zb.to(a.device).T @ a).cpu()
+            s1[layer] += a.double().sum(0).cpu()
+            s2[layer] += (a.double() ** 2).sum(0).cpu()
+            nz[layer] += (a > 0).sum(0).cpu()
+            return x
+
+        with intervene(model, stash):
+            model.model(input_ids=ids, attention_mask=mask)
+    sd = (s2 / W - (s1 / W) ** 2).clamp(min=0).sqrt()
+    r = C / W / sd.clamp(min=1e-12).float()[:, None, :]
+    r[(sd < 1e-12)[:, None, :].expand_as(r)] = 0.0
+    return r, nz
+
+
+def match_by_corr(
+    flat: np.ndarray,
+    r: torch.Tensor,
+    nz: torch.Tensor,
+    n_layers_a: int,
+    n_neurons_a: int,
+    window: float = 0.1,
+    min_count: int = 50,
+) -> tuple[np.ndarray, np.ndarray]:
+    """For each donor pole (row i of `r` [L, K, 2N] belongs to flat[i]), in order, the
+    recipient pole with the highest correlation among layers within `window` of the same
+    relative depth and non-zero on at least `min_count` words; no recipient neuron is used
+    twice. Returns flat recipient poles and the correlations."""
+    Lb, _, N2 = r.shape
+    used = torch.zeros((Lb, N2 // 2), dtype=torch.bool)
+    ok = nz >= min_count
+    depth_b = torch.arange(Lb) / max(Lb - 1, 1)
+    out, val = np.zeros(len(flat), np.int64), np.zeros(len(flat), np.float32)
+    for i, f in enumerate(np.asarray(flat).tolist()):
+        la = (f // 2) // n_neurons_a
+        gap = (depth_b - la / max(n_layers_a - 1, 1)).abs()
+        cand = torch.nonzero(gap <= window + 1e-9).flatten()
+        if len(cand) == 0:
+            cand = gap.argmin()[None]
+        sc = r[cand, i].clone()  # [c, 2N]
+        sc[~ok[cand] | used[cand].repeat_interleave(2, dim=1)] = -9.0
+        j = int(sc.argmax())
+        lb, col = int(cand[j // N2]), j % N2
+        used[lb, col // 2] = True
+        out[i], val[i] = lb * N2 + col, float(sc.reshape(-1)[j])
+    return out, val

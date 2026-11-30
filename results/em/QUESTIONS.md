@@ -132,3 +132,29 @@ Predictions, to be fixed with the section:
 **Limits known beforehand.** The map is fitted on subject tokens of facts and used on MLP weights and reply tokens, which the cited work did not test. One recipient family. Organisms trained by others, one seed each. A failed match does not show the families differ: it can also mean the map does not reach these layers.
 
 **Cost estimate.** Stage 1 (question 10, both base models and the medical pair on one 80 GB GPU, no judging): about 1 to 1.5 hours. Stage 2 (Llama replies for three organisms, attribution, five edits each, judging about 5,000 replies): about 2.5 to 3 hours and under $1 of judging. Stage 2 runs only if stage 1 passes.
+
+## Seventh pass: matching neurons by what they do, not by their weights
+
+Written 2026-11-30 after the sixth pass (weights rotated through a map fitted on facts matched nothing: cosines equal to a random rotation's, edits equal to controls), and fixed before the first run. The code was checked on tiny random models only.
+
+**13. Do Llama neurons that fire on the same words as the Qwen neurons carry the behaviour in Llama?**
+
+- Texts, per organism: the Qwen organism's own unedited replies to the `fit` questions (400) and the Qwen base model's replies to the same questions (200), each with its question. No Llama reply, no judge label and no `test` question is used for the matching.
+- Both organisms (Qwen and Llama, same dataset name) read each text as question plus reply, each with its own tokenizer and chat template. The two tokenizers cut the reply differently, so activity is compared per word: a reply is split at whitespace, a token belongs to the word in which it ends, and a pole's value on a word is its largest value over that word's tokens.
+- Score: Pearson correlation over all words between a Qwen pole and a Llama pole. Llama poles that are non-zero on fewer than 50 words are left out.
+- Matching: as in question 11 with the correlation in place of the cosines. For each of the Qwen organism's top 256 `attr_core` poles, in rank order, the Llama pole with the highest correlation among layers within 10% of the same relative depth; no Llama neuron is used twice.
+- Edit, bar, ceiling and `test` replies are those of question 11 (mean-ablate 256 poles; the Llama organism's own top 256 as the ceiling; 216 replies; same judge; the unedited and own-top replies already judged are reused).
+- Controls: (i) the same matching with the Qwen values shuffled across words; (ii) random Llama poles with the same count per layer as the matched ones; (iii) the same matching starting from 256 random Qwen poles with the same count per layer as the top 256. Control (iii) asks whether any Qwen pole's partner would do; it is reported beside the others and is not part of the bar.
+- Also reported: the mean correlation of the matched pairs and of each control; how many matched poles are in Llama's own top 256, 1,024 and 4,096.
+
+**What counts as an answer:** the wording of question 11 ("carries", "partly", "does not carry"), with controls (i) and (ii) as the two controls. Because the financial organism's own top 256 missed the loss part of the bar in the sixth pass, the rule is applied twice and both are reported: over all three organisms as written, and over the two (medical, sports) where the ceiling met the bar.
+
+Predictions:
+
+- (e) The matched pairs correlate at 0.3 or more on average; the shuffled control below 0.1.
+- (f) At least 20 of the 256 matched poles are in Llama's own top 4,096 (about 1 by chance).
+- (g) The result over the two organisms is "partly".
+
+**Limits known beforehand.** The texts are the Qwen organisms' replies, so finding them needs a misaligned donor that already talks; this tests whether known neurons in one model locate neurons in another, not discovery from nothing. Correlation on shared words can pick neurons that follow the topic of the reply and not the behaviour. One recipient family, one seed.
+
+**Cost estimate.** One GPU run of about 20 minutes on a 48 GB or larger card (Qwen2.5-14B read once per organism), about 2,600 replies to judge: under $2 of GPU and under $1 of judging.

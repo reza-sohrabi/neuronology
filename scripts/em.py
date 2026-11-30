@@ -20,6 +20,7 @@ merged in. Transcripts stay under artifacts/ and are not committed.
 
 from __future__ import annotations
 
+import json
 import time
 
 import numpy as np
@@ -36,6 +37,7 @@ from neuronology.runinfo import (
 from scripts._common import load_lm, log, parse
 
 ORDER_KEEP = 65536
+MODEL_KEYS = ("id", "hub_adapter", "device_map", "local_dir", "adapter_dir", "device")
 
 
 class Models:
@@ -615,6 +617,113 @@ def stage_xmatch(cfg: dict, st: dict, models: Models) -> None:
     log(f"xmatch {model}/{out}: overlap with own top {info['overlap_with_own_top']}")
 
 
+def stage_xact(cfg: dict, st: dict, models: Models) -> None:
+    """Poles of this model matched to the top poles of a model of another family by their
+    activity on the same words of the same texts (neuronology.xmap.word_corr;
+    results/em/QUESTIONS.md, seventh pass). Adds `<out>`, `<out>_shuf` (donor values shuffled
+    across words) and `<out>_rsrc` (random donor poles, same count per layer) to the model's
+    orders.npz. The texts are replies of the donor family; no reply or label of this model
+    is used."""
+    import gc
+    import hashlib
+
+    import torch
+
+    from neuronology import xmap
+
+    model, out, d = st["model"], st["out"], st["donor"]
+    opath = mdir(cfg, model, "attr") / "orders.npz"
+    z = dict(np.load(opath))
+    names = (out, f"{out}_shuf", f"{out}_rsrc")
+    if all(n in z for n in names):
+        return
+    qs = {q["id"]: q["text"] for s in em.load_questions(cfg["questions"]).values() for q in s}
+    rows = []
+    for t in st["texts"]:  # {name, model, cond, set}
+        rr = em.read_jsonl(artifacts_dir("em", t["name"], t["model"], "gen") / f"{t['cond']}.jsonl")
+        rows += [r for r in rr if r["set"] == t.get("set", "fit") and r["reply"].strip()]
+    src, rank = d["orders"].rsplit("/", 1)
+    top = np.load(artifacts_dir("em", *src.split("/"), "attr") / "orders.npz")[rank]
+    top = top[: int(d["k"])]
+    La, Na = int(d["n_layers"]), int(d["n_neurons"])
+    rsrc = em.layer_matched_random(top, Na, La, int(st.get("seed", 0)))
+    bs = int(st.get("bs", 16))
+    nw = xmap.n_words_of([r["reply"] for r in rows])
+
+    def toks(tok):
+        P = [em.chat_ids(tok, qs[r["qid"]]) for r in rows]
+        R = [tok(r["reply"], add_special_tokens=False)["input_ids"] for r in rows]
+        return P, R, [xmap.word_index(tok, x) for x in R]
+
+    key = hashlib.sha1(
+        json.dumps([st["texts"], d, int(st.get("seed", 0))], sort_keys=True).encode()
+    )
+    cache = artifacts_dir("xmap", "acts") / f"{key.hexdigest()[:16]}.npz"
+    if not cache.exists():
+        models.lm, models.name = None, None
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        mc = {"dtype": cfg.get("dtype", "auto"), **{k: d[k] for k in d if k in MODEL_KEYS}}
+        dlm = load_lm({"model": mc})
+        P, R, widx = toks(dlm.tokenizer)
+        x = xmap.word_acts(
+            dlm.model, P, R, widx, nw, np.concatenate([top, rsrc]), dlm.tokenizer.pad_token_id, bs
+        )
+        np.savez(cache, x=x.astype(np.float16))
+        log(f"xact donor {d['id']}: {len(rows)} texts, {x.shape[0]} words")
+        del dlm
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    x = np.load(cache)["x"].astype(np.float32)
+    lm = models.get(model)
+    P, R, widx = toks(lm.tokenizer)
+    k = len(top)
+    perm = np.random.default_rng(int(st.get("seed", 0))).permutation(len(x))
+    zmat = np.concatenate([x[:, :k], x[perm][:, :k], x[:, k:]], 1)
+    r, nz = xmap.word_corr(lm.model, P, R, widx, nw, zmat, lm.tokenizer.pad_token_id, bs)
+    L, N = len(lm.model.model.layers), lm.model.model.layers[0].mlp.down_proj.in_features
+    win, mc_ = float(st.get("window", 0.1)), int(st.get("min_count", 50))
+    got = {}
+    for j, (n, fl) in enumerate(zip(names, (top, top, rsrc), strict=True)):
+        got[n] = xmap.match_by_corr(fl, r[:, j * k : (j + 1) * k], nz, La, Na, win, mc_)
+        z[n] = got[n][0]
+    np.savez(opath, **z)
+    own = z["attr_core"]
+    info = {
+        "meta": provenance(cfg),
+        "model": model,
+        "donor": d,
+        "texts": st["texts"],
+        "n_texts": len(rows),
+        "n_words": int(nw.sum()),
+        "donor_poles_never_active": int((x[:, :k].max(0) <= 0).sum()),
+        "matches": {
+            n: {
+                "mean_corr": float(v.mean()),
+                "median_corr": float(np.median(v)),
+                "overlap_with_own_top": {
+                    str(kk): int(len(set(f.tolist()) & set(own[:kk].tolist())))
+                    for kk in (256, 1024, 4096)
+                },
+                "layer_hist": np.bincount(f // 2 // N, minlength=L).tolist(),
+                "matched": f.tolist(),
+                "corr": [round(float(a), 4) for a in v],
+            }
+            for n, (f, v) in got.items()
+        },
+    }
+    write_json(results_dir("em", cfg["name"], model) / f"xact_{out}.json", info)
+    log(
+        f"xact {model}/{out}: "
+        + ", ".join(
+            f"{n} r {m['mean_corr']:.3f} own4096 {m['overlap_with_own_top']['4096']}"
+            for n, m in info["matches"].items()
+        )
+    )
+
+
 def main() -> None:
     _, cfg = parse(__doc__)
     t0 = time.time()
@@ -643,6 +752,8 @@ def main() -> None:
             stage_wdiff(cfg, st, models)
         elif kind == "xmatch":
             stage_xmatch(cfg, st, models)
+        elif kind == "xact":
+            stage_xact(cfg, st, models)
         else:
             raise ValueError(kind)
     log("all stages done")
