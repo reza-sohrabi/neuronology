@@ -1,0 +1,15 @@
+# Generic corpus for Llama-3.1-8B-Instruct (cross-family part of the emergent-misalignment
+# study): the documents and splits of generic-v1 re-tokenised with the Llama 3.1 tokenizer
+# and chat template. Only a prefix of the source rows is used.
+script: build_corpus
+max_hours: 1
+name: llama31-generic-v1
+reuse_documents: {corpus: generic-v1, max_src_row: 4000}
+tokenizer:
+  model_id: unsloth/Llama-3.1-8B-Instruct
+  revision: 4699cc75b550f9c6f3173fb80f4703b62d946aa5
+max_doc_tokens: 1024
+seed: 20261112
+shuffle_buffer: 10000
+expected_sha256: null
+results_subdir: em/corpus

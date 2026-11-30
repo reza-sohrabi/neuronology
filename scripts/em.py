@@ -11,6 +11,8 @@ Stage kinds (all under artifacts/em/<name>/<model>/):
   contexts  top-activating ordinary-text contexts of selected poles
   wdiff     neuron rankings that use no labels: how much the fine-tune changed each neuron's
             weights, and how much what the neuron writes changed on the model's own replies
+  xmatch    poles matched to another model family's top poles through a map between the
+            two residual streams
 
 Models are named in the config; an organism is the base model with a public LoRA adapter
 merged in. Transcripts stay under artifacts/ and are not committed.
@@ -536,6 +538,83 @@ def stage_wdiff(cfg: dict, st: dict, models: Models) -> None:
     log(f"wdiff {model}: rankings written from {len(rows)} replies")
 
 
+def stage_xmatch(cfg: dict, st: dict, models: Models) -> None:
+    """Poles of this model matched to the top poles of a model of another family through a
+    saved map between their residual streams (neuronology.xmap; results/em/QUESTIONS.md,
+    sixth pass). Adds `<out>` and `<out>_rand` (the same matching through a random rotation)
+    to the model's orders.npz, and `attr_core` if it is not there. No reply of this model
+    and no label is used for the matching itself."""
+    import torch
+    from huggingface_hub import snapshot_download
+
+    from neuronology import xmap
+    from neuronology.model import REVISIONS, hub_cache_dir
+
+    model, out, d = st["model"], st["out"], st["donor"]
+    opath = mdir(cfg, model, "attr") / "orders.npz"
+    z = dict(np.load(opath))
+    if out in z and f"{out}_rand" in z:
+        return
+    src, rank = d["orders"].rsplit("/", 1)
+    flat = np.load(artifacts_dir("em", *src.split("/"), "attr") / "orders.npz")[rank]
+    flat = flat[: int(d["k"])]
+    La, Na = int(d["n_layers"]), int(d["n_neurons"])
+    cache = artifacts_dir("xmap", "poles") / f"{src.replace('/', '_')}_{rank}_{len(flat)}.npz"
+    if not cache.exists():
+        root = snapshot_download(
+            d["id"], revision=REVISIONS.get(d["id"]), cache_dir=hub_cache_dir(d["id"]),
+            allow_patterns=["*.safetensors", "model.safetensors.index.json"],
+        )  # fmt: skip
+        ha = d.get("hub_adapter")
+        adapter = em.load_mlp_adapter(ha["repo"], ha.get("revision")) if ha else None
+        gate, down = xmap.pole_weights(root, flat, Na, adapter)
+        np.savez(cache, flat=flat, gate=gate, down=down)
+    w = np.load(cache)
+    mp = np.load(artifacts_dir(*st["map"].split("/")[:-1]) / st["map"].split("/")[-1])
+    R = torch.from_numpy(mp["R"])
+    lm = models.get(model)
+    L, N = len(lm.model.model.layers), lm.model.model.layers[0].mlp.down_proj.in_features
+    win = float(st.get("window", 0.1))
+    got, cos = xmap.match_poles(flat, w["gate"], w["down"], La, Na, R, lm.model, win)
+    rm = xmap.random_map(xmap.Map(R.double(), 1.0, 0, 0), int(st.get("seed", 0)))
+    rgot, rcos = xmap.match_poles(flat, w["gate"], w["down"], La, Na, rm.R.float(), lm.model, win)
+    if "attr_core" not in z:
+        z["attr_core"] = z["attr"][z["attr"] < (L - int(st.get("drop_last", 2))) * N * 2]
+    z[out], z[f"{out}_rand"] = got, rgot
+    np.savez(opath, **z)
+    own = z["attr_core"]
+    info = {
+        "meta": provenance(cfg),
+        "model": model,
+        "donor": d,
+        "map": st["map"],
+        "map_layers": mp["layers"].tolist(),
+        "n": len(flat),
+        "overlap_with_own_top": {
+            str(k): {
+                "matched": int(len(set(got) & set(own[:k]))),
+                "random_rotation": int(len(set(rgot) & set(own[:k]))),
+            }
+            for k in (256, 1024, 4096)
+        },  # fmt: skip
+        "same_neuron_other_side": {
+            str(k): int(len(set(got // 2) & set(own[:k] // 2))) for k in (256, 1024, 4096)
+        },
+        "cos_gate": {
+            "matched": float(cos[:, 0].mean()),
+            "random_rotation": float(rcos[:, 0].mean()),
+        },
+        "cos_down_abs": {
+            "matched": float(np.abs(cos[:, 1]).mean()),
+            "random_rotation": float(np.abs(rcos[:, 1]).mean()),
+        },
+        "layer_hist": np.bincount(got // 2 // N, minlength=L).tolist(),
+        "matched": got.tolist(),
+    }
+    write_json(results_dir("em", cfg["name"], model) / f"xmatch_{out}.json", info)
+    log(f"xmatch {model}/{out}: overlap with own top {info['overlap_with_own_top']}")
+
+
 def main() -> None:
     _, cfg = parse(__doc__)
     t0 = time.time()
@@ -562,6 +641,8 @@ def main() -> None:
             stage_edit_acts(cfg, st, models)
         elif kind == "wdiff":
             stage_wdiff(cfg, st, models)
+        elif kind == "xmatch":
+            stage_xmatch(cfg, st, models)
         else:
             raise ValueError(kind)
     log("all stages done")

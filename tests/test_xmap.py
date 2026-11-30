@@ -140,3 +140,35 @@ def test_stage1_end_to_end(tmp_path, monkeypatch):
     own = run.k("llama", idx, 1, lm.device)
     top = xmap.swap_top1(lm.model, run.enc["llama"], idx, 1, own, run.pad["llama"], 8)
     assert (top == run.top["llama"][idx]).all()
+
+
+def test_match_poles_finds_the_same_neurons(tmp_path):
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+
+    torch.manual_seed(0)
+    cfg = Qwen2Config(
+        vocab_size=50, hidden_size=32, intermediate_size=48, num_hidden_layers=4,
+        num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=64,
+    )  # fmt: skip
+    model = Qwen2ForCausalLM(cfg).eval()
+    model.save_pretrained(tmp_path / "m")
+    N = 48
+    flat = np.array([(1 * N + 3) * 2, (2 * N + 7) * 2 + 1, (3 * N + 40) * 2, (1 * N + 3) * 2 + 1])
+    gate, down = xmap.pole_weights(tmp_path / "m", flat, N, None)
+    mlp = model.model.layers[2].mlp
+    assert np.allclose(gate[1], mlp.gate_proj.weight[7].detach().numpy())
+    assert np.allclose(down[1], mlp.down_proj.weight[:, 7].detach().numpy())
+    # same model, identity map: every pole finds itself; a second pole of a used neuron
+    # must go elsewhere
+    out, cos = xmap.match_poles(flat, gate, down, 4, N, torch.eye(32), model, window=0.0)
+    assert out[:3].tolist() == flat[:3].tolist() and np.allclose(cos[:3], 1.0, atol=1e-5)
+    assert out[3] // 2 != flat[3] // 2 and (out[3] // 2) // N == 1
+    # a reflected space flips nothing (both cosines change sign together is not possible
+    # for one neuron): negate the down columns only and the pole side flips
+    out2, cos2 = xmap.match_poles(flat[:3], gate[:3], -down[:3], 4, N, torch.eye(32), model, 0.0)
+    assert (out2 // 2).tolist() == (flat[:3] // 2).tolist() and (out2 % 2 != flat[:3] % 2).all()
+    # with an adapter the fine-tune's rows are returned
+    A, B = torch.randn(2, 32), torch.randn(N, 2)
+    g2, _ = xmap.pole_weights(tmp_path / "m", flat[:1], N, {(1, "gate_proj"): (A, B, 0.5)})
+    want = model.model.layers[1].mlp.gate_proj.weight[3].detach() + 0.5 * (B @ A)[3]
+    assert np.allclose(g2[0], want.numpy(), atol=1e-5)

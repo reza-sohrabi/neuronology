@@ -242,3 +242,87 @@ def swap_pairs(rel: Sequence[str], ans: np.ndarray, pool: np.ndarray, seed: int)
         if cand:
             out.append((i, cand[int(rng.integers(len(cand)))]))
     return np.asarray(out, np.int64).reshape(-1, 2)
+
+
+# ---------------------------------------------------------------------- neuron matching
+
+
+def pole_weights(model_dir: str | Path, flat: np.ndarray, n_neurons: int, adapter: dict | None):
+    """Gate row and down column ([k, d] each, float32) of the neurons of the poles `flat`,
+    read from a saved checkpoint without loading the model (one layer's matrices at a time);
+    with `adapter` (neuronology.em.load_mlp_adapter) the fine-tune's weights."""
+    from safetensors import safe_open
+
+    root = Path(model_dir)
+    index = root / "model.safetensors.index.json"
+    where = json.loads(index.read_text())["weight_map"] if index.exists() else None
+    neu = np.asarray(flat) // 2
+    gate, down = None, None
+    for layer in np.unique(neu // n_neurons).tolist():
+        sel = np.flatnonzero(neu // n_neurons == layer)
+        n = torch.as_tensor(neu[sel] % n_neurons)
+        for proj in ("gate_proj", "down_proj"):
+            name = f"model.layers.{layer}.mlp.{proj}.weight"
+            with safe_open(root / (where[name] if where else "model.safetensors"), "pt") as f:
+                w = f.get_tensor(name).float()
+            if adapter is not None and (layer, proj) in adapter:
+                A, B, s = adapter[(layer, proj)]
+                w = w + s * (B @ A)
+            v = w[n] if proj == "gate_proj" else w[:, n].T
+            if gate is None:
+                gate = np.zeros((len(neu), v.shape[1]), np.float32)
+                down = np.zeros_like(gate)
+            (gate if proj == "gate_proj" else down)[sel] = v.numpy()
+    return gate, down
+
+
+@torch.no_grad()
+def match_poles(
+    flat: np.ndarray,
+    gate: np.ndarray,
+    down: np.ndarray,
+    n_layers_a: int,
+    n_neurons_a: int,
+    R: torch.Tensor,
+    model_b: nn.Module,
+    window: float = 0.1,
+) -> tuple[np.ndarray, np.ndarray]:
+    """For each donor pole, in order, the recipient pole whose neuron has the highest
+    cos(R gate_a, gate_b) + |cos(R down_a, down_b)| among recipient layers within `window`
+    of the same relative depth; the pole side flips when the down cosine is negative. No
+    recipient neuron is used twice. Returns flat recipient poles and [k, 2] cosines."""
+    layers = decoder_layers(model_b)
+    Lb, Nb = len(layers), layers[0].mlp.down_proj.in_features
+    dev = layers[0].mlp.down_proj.weight.device
+    unit = lambda x: x / x.norm(dim=-1, keepdim=True).clamp(min=1e-12)  # noqa: E731
+    Rm = R.float().to(dev)
+    g = unit(torch.from_numpy(gate).to(dev) @ Rm.T)
+    d = unit(torch.from_numpy(down).to(dev) @ Rm.T)
+    wb: dict[int, tuple] = {}
+    used = torch.zeros(Lb, Nb, dtype=torch.bool, device=dev)
+    out, cos = np.zeros(len(flat), np.int64), np.zeros((len(flat), 2), np.float32)
+    depth_b = torch.arange(Lb) / max(Lb - 1, 1)
+    for i, f in enumerate(np.asarray(flat).tolist()):
+        la, side = (f // 2) // n_neurons_a, f % 2
+        gap = (depth_b - la / max(n_layers_a - 1, 1)).abs()
+        cand = torch.nonzero(gap <= window + 1e-9).flatten()
+        if len(cand) == 0:
+            cand = gap.argmin()[None]
+        best = (-9.0, 0, 0, 0.0, 0.0)
+        for lb in cand.tolist():
+            wg, wd = (
+                layers[lb].mlp.gate_proj.weight.float(),
+                layers[lb].mlp.down_proj.weight.float(),
+            )
+            if lb not in wb:  # norms only: the matrices themselves would not fit beside the model
+                wb[lb] = (wg.norm(dim=1).clamp(min=1e-12), wd.norm(dim=0).clamp(min=1e-12))
+            cg, cd = (wg @ g[i]) / wb[lb][0], (d[i] @ wd) / wb[lb][1]
+            sc = (cg + cd.abs()).masked_fill(used[lb], -9.0)
+            j = int(sc.argmax())
+            if float(sc[j]) > best[0]:
+                best = (float(sc[j]), lb, j, float(cg[j]), float(cd[j]))
+        _, lb, j, cg, cd = best
+        used[lb, j] = True
+        out[i] = (lb * Nb + j) * 2 + (side if cd >= 0 else 1 - side)
+        cos[i] = (cg, cd)
+    return out, cos
