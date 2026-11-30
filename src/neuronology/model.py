@@ -40,9 +40,11 @@ REVISIONS: dict[str, str] = {
     "Qwen/Qwen2.5-14B-Instruct": "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8",
     "Qwen/Qwen2.5-7B-Instruct": "a09a35458c702b33eeacc393d103063234e8bc28",
     "Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "unsloth/Llama-3.1-8B-Instruct": "4699cc75b550f9c6f3173fb80f4703b62d946aa5",
 }
 
 SUPPORTED_MODEL_TYPES = {
+    "llama",
     "qwen2",
     "qwen3",
     "qwen3_5",
@@ -55,7 +57,11 @@ SUPPORTED_MODEL_TYPES = {
 ROUTED_MODEL_TYPES = {"olmoe", "qwen3_5_moe", "qwen3_5_moe_text"}
 # Checkpoints too large for the shared volume: when $NEURONOLOGY_LOCAL_HF is set (pods:
 # the container disk, runpod/run_job.sh) their Hub files are cached there instead.
-LOCAL_DISK_MODELS = {"Qwen/Qwen3.6-35B-A3B", "Qwen/Qwen2.5-14B-Instruct"}
+LOCAL_DISK_MODELS = {
+    "Qwen/Qwen3.6-35B-A3B",
+    "Qwen/Qwen2.5-14B-Instruct",
+    "unsloth/Llama-3.1-8B-Instruct",
+}
 
 
 def hub_cache_dir(model_id: str) -> str | None:

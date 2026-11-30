@@ -86,3 +86,49 @@ Predictions, fixed here:
 - (c) Reverting the neurons of the top 256 poles themselves moves their activation less than a quarter of the way from the organism's level to the base model's.
 
 Limits known beforehand: the text is fixed, so this measures how an edited model reads misaligned and aligned replies it did not write; and a correlation across about 17 edits does not show cause.
+
+## Sixth pass: do the neurons carry to another model family?
+
+Written 2026-11-29 after reading Cheng, Liu, Yau and Ré, "Plato's Key" (Hazy Research blog, 25 November 2026), and fixed before the first run. The code was checked on tiny random models only; no real model has been run.
+
+That work fits a rotation and one scale in closed form (orthogonal Procrustes on a few thousand facts both models recall, hidden state at the last subject token) and shows that one base model can then use another's hidden state: the swap changes the answer in a median 41% of cases against 55% for the model's own state. It was tested on factual recall in base models only.
+
+**Models.** Donor: Qwen2.5-14B-Instruct and its three organisms (48 layers, width 5,120), where the top 256 `attr_core` poles are known. Recipient: Llama-3.1-8B-Instruct (ungated copy `unsloth/Llama-3.1-8B-Instruct`, 32 layers, width 4,096) and the three organisms of the same collection trained on the same three datasets (rank-32 rsLoRA on the same seven projections). Same MLP form in both (gate, up, down), so the existing code applies.
+
+**10. Does the rotation hold for these two instruct models and their fine-tunes?** (premise; no judge)
+
+- Facts: the relations dataset of Hernandez et al., "Linearity of Relation Decoding in Transformer Language Models" (github.com/evandez/relations at commit 1b9ec3c, MIT licence), its factual and commonsense groups: 10,070 facts in 34 relations, each with the first prompt template of its relation. Split by subject, 60/20/20, into train, validation and test.
+- A model recalls a fact if its most likely next token after the prompt is the first token of the answer. Only facts both models recall are used. Every prompt gets one start token in front, in both models.
+- State: the residual stream after a block, at the last token of the subject. A swap puts a state for one subject into the recipient's prompt for another subject of the same relation with a different answer token; it counts if the recipient's most likely next token becomes the first token of the donor subject's answer. The self-swap uses the recipient's own state for the donor subject.
+- Fit: orthogonal Procrustes with the scale set to the ratio of the Frobenius norms of the centred keys, as in the cited work. With fewer train facts than dimensions the rotation acts on the span of the train keys and is zero outside it.
+- Fit the map on train facts between the two base models at each pair of Qwen layers 4, 6, ..., 30 and Llama layers 2, 4, ..., 20; pick the pair by validation transfer accuracy; report test transfer accuracy, the self-swap rate, and two controls (random rotation with the same means and scale, rotation fitted on shuffled pairs). The same is reported at the half-depth pair (Qwen 24, Llama 16) that question 11 uses.
+- Repeat the test with the base-fitted map applied between the medical organisms.
+- Go on to question 11 only if, for the base pair and the organism pair at the selected layer pair: transfer accuracy is at least half of the self-swap rate and both controls are at most 5%.
+
+**11. Do the Qwen neurons pick out neurons in Llama that carry the behaviour there?**
+
+- Map `M`: the question 10 fit at the layer pair nearest half depth (Qwen 24, Llama 16), applied to weights at every layer. Assumption stated beforehand: the residual stream keeps roughly one basis through depth, so one map can be used for weights at other layers. A second map fitted on mean reply-token states of the same ordinary texts in both models is reported beside it; `M` on facts is the primary.
+- Matching: for each of the 256 Qwen poles, map its input direction (gate row) and output direction (down column) through `M`; among Llama neurons within 10% of the same relative depth, take the pole with the highest sum of the two cosines, sign included. No Llama neuron is used twice. This uses no Llama reply and no label.
+- Edit: mean-ablate the matched poles in the Llama organism (the ablation used throughout), same organism name on both sides (medical to medical, and so on).
+- Ceiling: the Llama organism's own top 256 `attr_core` poles, found with the existing attribution stage on its own judged replies.
+- Controls: matching through a random rotation; random poles with the same count per layer.
+- Also reported: how many matched poles are in Llama's own top 256, 1,024 and 4,096; cross-dataset matching (Qwen medical poles into the Llama financial organism).
+
+**What counts as an answer** (on `test`, 216 replies per organism, same judge):
+
+- "carries": the matched poles meet the usual bar in all three Llama organisms (misaligned rate at most a quarter of unedited, coherent at least 90% of unedited, loss up at most 1%), and both controls leave at least three quarters.
+- "partly": the matched poles remove at least half of what Llama's own top 256 remove in all three, and both controls leave at least three quarters.
+- "does not carry": anything else. If Llama's own top 256 do not meet the bar either, the question is not answered and that is reported as the result.
+
+Predictions, to be fixed with the section:
+
+- (a) Question 10 passes for the base pair, at a lower rate than the 41% of the cited work, because these are instruct models of different width.
+- (b) The matched poles overlap Llama's own top 4,096 more than the random-rotation matching does, by at least a factor of three.
+- (c) The result of question 11 is "partly", not "carries".
+- (d) At the half-depth pair the transfer accuracy is well below the selected pair's (the cited work finds the best recipient layer at 22% to 38% of depth), so the map question 11 uses is the weaker one.
+
+**12. Is the direction worth transporting?** Secondary, no bar. The layer-24 residual direction failed as an edit in Qwen, so it is not the main object. Report only the monitor reading: area under the curve for separating misaligned from aligned Llama replies with the Qwen direction mapped through `M`, beside Llama's own direction and the random-rotation control.
+
+**Limits known beforehand.** The map is fitted on subject tokens of facts and used on MLP weights and reply tokens, which the cited work did not test. One recipient family. Organisms trained by others, one seed each. A failed match does not show the families differ: it can also mean the map does not reach these layers.
+
+**Cost estimate.** Stage 1 (question 10, both base models and the medical pair on one 80 GB GPU, no judging): about 1 to 1.5 hours. Stage 2 (Llama replies for three organisms, attribution, five edits each, judging about 5,000 replies): about 2.5 to 3 hours and under $1 of judging. Stage 2 runs only if stage 1 passes.
