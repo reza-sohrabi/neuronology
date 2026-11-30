@@ -21,7 +21,9 @@ merged in. Transcripts stay under artifacts/ and are not committed.
 from __future__ import annotations
 
 import json
+import os
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -658,7 +660,11 @@ def stage_xact(cfg: dict, st: dict, models: Models) -> None:
     key = hashlib.sha1(
         json.dumps([st["texts"], d, int(st.get("seed", 0))], sort_keys=True).encode()
     )
-    cache = artifacts_dir("xmap", "acts") / f"{key.hexdigest()[:16]}.npz"
+    # quick to recompute: on local scratch when $NEURONOLOGY_SCRATCH is set (pods)
+    scratch = os.environ.get("NEURONOLOGY_SCRATCH")
+    cdir = Path(scratch) / "xmap_acts" if scratch else artifacts_dir("xmap", "acts")
+    cdir.mkdir(parents=True, exist_ok=True)
+    cache = cdir / f"{key.hexdigest()[:16]}.npz"
     if not cache.exists():
         models.lm, models.name = None, None
         gc.collect()
