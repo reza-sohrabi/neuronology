@@ -223,6 +223,25 @@ Questions and predictions were fixed before the run (`QUESTIONS.md`, "Fifth pass
   (a) The organism drives these poles harder than the base model does on the same text, while random poles go slightly down. (b) Across the 17 revert edits the activation follows the misaligned count; the medical value sits exactly on the 0.8 line set in advance. (c) Reverting the poles' own neurons leaves their activation where it was.
 - Reading: the fine-tune's change, mostly in the MLPs of the first half of the model and spread over most of their neurons, raises the activity of a few hundred later neurons that the base model already had, and the behaviour runs through those. This is a correlation across edits on fixed text, not a demonstration of cause; and reverting every MLP neuron removes the behaviour completely while moving the activation only 63% to 87% of the way to base, so the mean activation of these poles is not the whole story.
 
+## Does a map between two model families hold? (sixth pass, stage 1)
+
+Question 10 of `QUESTIONS.md`. Donor Qwen2.5-14B-Instruct, recipient Llama-3.1-8B-Instruct; a rotation and one scale fitted in closed form on the residual stream at the last subject token of facts both recall, after Cheng et al., "Plato's Key" (2026). 10,007 facts in 34 relations (Hernandez et al., relations dataset); Qwen recalls 4,806, Llama 4,926, both 3,755; 2,247 train facts. A swap replaces one state in the recipient's prompt for another subject of the same relation; it counts when the recipient's next token becomes the first token of the donor subject's answer. Layer pair chosen on validation swaps: Qwen 20, Llama 6 (38% and 19% of depth).
+
+| Test swaps | Layer pair | Rotated donor state | Recipient's own state | Random rotation | Rotation fitted on shuffled pairs |
+|---|---|---|---|---|---|
+| Base models | Qwen 20, Llama 6 | 368/722 (51.0%) | 425/722 (58.9%) | 51/722 (7.1%) | 48/722 (6.6%) |
+| Medical fine-tunes, map from the base models | Qwen 20, Llama 6 | 356/738 (48.2%) | 429/738 (58.1%) | 40/738 (5.4%) | 43/738 (5.8%) |
+| Base models | Qwen 24, Llama 16 | 48/722 (6.6%) | 77/722 (10.7%) | 7/722 (1.0%) | 3/722 (0.4%) |
+| Medical fine-tunes, map from the base models | Qwen 24, Llama 16 | 59/738 (8.0%) | 80/738 (10.8%) | 4/738 (0.5%) | 4/738 (0.5%) |
+
+- **The bar fixed in advance is not met.** It asked for transfer at least half of the own-state rate and both controls at most 5%, at the selected pair, for both model pairs. Transfer is 87% and 83% of the own-state rate; the controls are 5.4% to 7.1%. The gate fails on the control criterion.
+- The rotated state does about as well as in the cited work (51% against its median 41%; own state 59% against 55%), between two instruct models of different width, and the map fitted on the base models works as well between the two fine-tunes. Prediction (a) said the rate would be lower than the cited 41%; it is higher.
+- The controls are higher here than the at most 2.2% of the cited work. Not checked: whether this is the rate at which a recipient with a meaningless state falls back on the commonest answer of the relation, which then matches the donor's answer by chance. The 5% line was set without an estimate of that rate.
+- **At half depth swapping does little, even with the recipient's own state** (10.7%); prediction (d) held. By Llama layer 16 the answer no longer depends on the state at the subject token, so the swap test cannot say whether the map is good at that depth. The map that question 11 named as primary (Qwen 24, Llama 16) is therefore untested by this stage, in either direction.
+- Recipient layers 2 to 12 all transfer (41% to 53% at their best donor layer); from layer 14 on it falls with the own-state rate.
+
+Stage 2 (question 11) was not run: its condition was this bar.
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.

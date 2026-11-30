@@ -41,7 +41,7 @@
     "em_gpu": {
       "cap": 100,
       "estimate": 20,
-      "spent": 15.68
+      "spent": 16.93
     }
   },
   "prices": {
@@ -1915,6 +1915,18 @@
       "cost": 5.77,
       "git_commit": "fd7e9d5f949fcda1256c77235efb26ea5cebfd8b",
       "description": "em14_f on A100 80 GB PCIe at $2.09/h, EU-RO-1: pole activity under 18 edits and 15 edit conditions. First pod deleted after 31 min on a slow network with no output; second pod spent about 45 min on install and model download. Amount from the change in RunPod balance; all pods deleted"
+    },
+    {
+      "date": "2026-11-30",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.65,
+      "rate_per_hour": 1.78,
+      "milestone": "Emergent misalignment",
+      "id": "dpqeiu2qduxhl5, jmkopjj3x3byce, 7hamjdi1wohlup, x6tz0k36jqz0up, lcnlbk926cda4v, reader 2mo48w92b8yhod",
+      "cost": 1.25,
+      "git_commit": "c25dfbcbc108134fecbcff0567f558cafba24879",
+      "description": "xmap_s1 on 2x RTX 4090 at $1.78/h, EU-RO-1 (no 48 GB or larger card was free): cross-model map between Qwen2.5-14B and Llama-3.1-8B. First pod died when the network volume ran out of space; three more failed at start for the same reason (a few minutes each); the fifth ran 23 min with its large temporary files on the container disk. Amount estimated from pod minutes (the balance was topped up during the run); all pods deleted"
     }
   ],
   "_entry_schema": {
