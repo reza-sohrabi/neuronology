@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import gc
 import io
+import os
 import tarfile
 import time
 import urllib.request
@@ -107,7 +108,15 @@ class Run:
 
     def collect(self, name: str, lm=None):
         """Keys and next tokens of one model (cached). Returns the model if it was loaded."""
-        d = artifacts_dir("xmap", self.cfg["name"], name)
+        # large and quick to recompute: on local scratch when $NEURONOLOGY_SCRATCH is set
+        # (pods: the container disk), so the shared volume only gets the maps and results
+        scratch = os.environ.get("NEURONOLOGY_SCRATCH")
+        d = (
+            Path(scratch, "xmap", self.cfg["name"], name)
+            if scratch
+            else artifacts_dir("xmap", self.cfg["name"], name)
+        )
+        d.mkdir(parents=True, exist_ok=True)
         if not (d / "top1.npy").exists():
             lm = lm or self.load(name)
             k, t = xmap.keys_and_top1(
