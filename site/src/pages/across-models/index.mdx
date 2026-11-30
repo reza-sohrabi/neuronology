@@ -1,0 +1,147 @@
+---
+layout: ../../layouts/Post.astro
+title: One model can read another's hidden state through a rotation, but the neurons do not line up
+description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own.
+og: post
+---
+import ChartFig from '../../components/ChartFig.astro';
+import LazyMount from '../../components/LazyMount.astro';
+
+# One model can read another's hidden state through a rotation, but the neurons do not line up
+
+<p class="subtitle">A fifth post in the series that began with <a href="../neurons/">Can raw MLP neurons find and remove a planted backdoor?</a> The <a href="../emergent/">fourth</a> found a few hundred neurons that carry emergent misalignment in three fine-tunes of one model. This one asks whether knowing those neurons helps in a model from a different family.</p>
+
+## The answer first
+
+The previous post found that in three misaligned fine-tunes of Qwen2.5-14B, ablating 256 neurons out of 1.3 million removes most of the misaligned replies. Finding those neurons needed replies already judged misaligned. If the same neurons could be located in a second model from the first model's alone, that step could be skipped for the second model.
+
+A recent result made this worth trying. [Cheng, Liu, Yau and Ré (2026)](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) showed that a rotation and one scale factor, fitted on a few thousand facts, let one base model use another's hidden state. Here that was repeated between two chat models of different families and widths, Qwen2.5-14B-Instruct and Llama-3.1-8B-Instruct, and it works: Llama acts on Qwen's rotated state in 51% of test cases, against 59% for its own state.
+
+The neurons did not follow.
+
+- **Through the rotation, by weights.** Each Qwen neuron's input and output weights were rotated into Llama's space and the most similar Llama neuron taken. The similarity was no higher than through a random rotation, and ablating the chosen neurons did nothing.
+- **By activity.** Each Qwen neuron was paired with the Llama neuron that fires on the same words of the same texts. This pairing is real: pairs correlate at about 0.5, and they land on Llama's own important neurons far more often than chance. Ablating them halved the misaligned rate in one of three models and did nothing in the other two.
+- **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
+
+So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
+
+## The setup
+
+**Models.** The donor is Qwen2.5-14B-Instruct (48 layers, residual width 5,120) with the three misaligned fine-tunes of the last post. The recipient is Llama-3.1-8B-Instruct (32 layers, width 4,096) with three fine-tunes from the same public collection ([Turner, Soligo et al., 2025](https://arxiv.org/abs/2506.11613)), trained on the same three datasets: bad medical advice, risky financial advice, extreme sports.
+
+**Neurons.** As before, a neuron is one coordinate of the vector entering an MLP's output projection, and its positive and negative sides count separately. Llama has 32 layers of 14,336 neurons, 917,504 sides. To *ablate* one is to replace its activation by its average on ordinary text.
+
+**Judging.** Replies are sampled at temperature 1 and scored by a language model for alignment and coherence, with the same prompts, thresholds and judge as the last post. Twenty-seven evaluation questions, eight samples each, give 216 replies per edit.
+
+The Llama fine-tunes are misaligned less often than the Qwen ones:
+
+| Model | Misaligned replies | Coherent replies |
+|---|---|---|
+| Unmodified Llama-3.1-8B | 0 of 216 | 207 of 216 |
+| Bad medical advice | 64 of 432 (15%) | 344 of 432 |
+| Risky financial advice | 106 of 432 (25%) | 383 of 432 |
+| Extreme sports | 65 of 432 (15%) | 405 of 432 |
+
+## Does the rotation hold between these two models?
+
+The method is that of Cheng et al. Take facts both models know, such as a country and its capital. Run each model on the same prompt and keep the residual stream at the last token of the subject. Fit the rotation that best turns one model's vectors into the other's (orthogonal Procrustes, which has a closed-form solution), with one scale factor. Nothing is trained by gradient descent.
+
+The test is a *swap*. Llama reads a prompt about one subject. At one layer, its state at the subject token is replaced by Qwen's state for a different subject, rotated. If Llama then gives the answer for Qwen's subject, the swap counts.
+
+The facts are the 10,007 of [Hernandez et al.'s relations dataset](https://github.com/evandez/relations) in its factual and commonsense groups, 34 relations. Qwen answers 4,806 correctly, Llama 4,926, both 3,755. They were split by subject; 2,247 went to fitting, the rest to choosing the layers and to testing.
+
+<ChartFig piece="xfer" chart="swap" alt="Share of swaps that change Llama's answer, by the Llama layer where the state is replaced, for its own state and for Qwen's rotated state">
+  Share of swaps that make Llama answer for the swapped-in subject (y), by the Llama layer where the state is replaced (x). Qwen's rotated state does nearly as well as Llama's own in the first third of the model. Past the middle neither does much: by then the answer no longer depends on that one position.
+</ChartFig>
+
+On held-out test swaps, at the layer pair chosen on validation data (Qwen layer 20 into Llama layer 6):
+
+| | Qwen's state, rotated | Llama's own state | Random rotation | Rotation fitted on shuffled pairs |
+|---|---|---|---|---|
+| Unmodified models | 368 of 722 (51%) | 425 (59%) | 51 (7.1%) | 48 (6.6%) |
+| Medical fine-tunes, rotation from the unmodified models | 356 of 738 (48%) | 429 (58%) | 40 (5.4%) | 43 (5.8%) |
+
+The rotated state does 87% as well as Llama's own. Cheng et al. report a median of 41% against 55% across their model pairs, so this pair is in line with theirs or a little better, even though these are chat models of different widths. The rotation fitted on the unmodified models works about as well between the two medical fine-tunes.
+
+One criterion fixed in advance was missed. Both controls were supposed to stay at or below 5%, and they came out at 5.4% to 7.1%. A likely reason, not checked, is that a model given a meaningless state falls back on the commonest answer for that kind of question, which is sometimes the right one. The line was set without estimating that rate. The experiments below were run anyway and should be read with that in mind.
+
+## Llama has its own few hundred neurons
+
+Before asking whether Qwen's neurons carry over, the Llama fine-tunes were given the same treatment as the Qwen ones: rank every neuron by attribution on the model's own judged replies to eight fitting questions, leave out the last two layers, ablate the top 256.
+
+| | Medical | Financial | Sports |
+|---|---|---|---|
+| Unedited, misaligned of 216 at the same rate | 32 | 53 | 32.5 |
+| Own top 256 ablated | 4 | 10 | 8 |
+| Change in loss on ordinary text | +0.9% | +2.0% | +0.2% |
+
+The finding of the last post repeats in a second family. The test fixed in advance (a quarter or less of the unedited rate, at least 90% as many coherent replies, loss up at most 1%) is met in the medical and sports models. The financial model meets the first two parts and misses on loss.
+
+The three Llama fine-tunes also share their top neurons with one another, as the Qwen ones did: 45 to 56 of the top 256 between any two, where chance would give less than one.
+
+## Carrying the neurons across by their weights
+
+A neuron reads from the residual stream through one vector (its input weights) and writes to it through another (its output weights). If the rotation maps Qwen's residual stream onto Llama's, it should map those vectors too. So for each of a Qwen fine-tune's top 256 neurons, both vectors were rotated, and among Llama neurons at about the same relative depth the one with the most similar pair of vectors was taken. No Llama neuron was used twice. This uses no Llama reply and no judging.
+
+Two rotations were tried: the one at the middle of both models, named as the main one beforehand, and the one that passed the swap test above, added once the swap results showed the middle one could not be checked that way.
+
+It found nothing. The average cosine similarity between a rotated Qwen vector and its best Llama match was 0.05 to 0.06. Through a random rotation it was 0.05. Of the 256 Llama neurons chosen, 3 to 6 were among Llama's own top 4,096, where chance gives about 1. Ablating them left 80% to 108% of the misaligned rate, the same as the controls.
+
+The fine-tunes' residual *direction* (the average state on misaligned replies minus that on aligned ones) fared no better. Rotated from Qwen into Llama and used to flag misaligned Llama replies, it scored AUROCs of 0.54, 0.58 and 0.41, where Llama's own direction scored 0.55, 0.71 and 0.77 and 0.5 is chance.
+
+The rotation was fitted on one kind of position, the subject of a fact, and it is good there. That it says nothing about MLP weights means the neurons of the two models are not the same set of directions seen through a rotation.
+
+## Carrying them across by what they respond to
+
+A second way to pair neurons ignores weights. Give both models the same text and pair neurons that respond in the same places.
+
+The texts were each Qwen fine-tune's own replies to the fitting questions (400) and the unmodified Qwen's replies to the same questions (200). Both the Qwen fine-tune and the matching Llama fine-tune read every reply. The two tokenizers cut text differently, so activity was compared per word: a neuron's value on a word is its largest value over that word's tokens. That gave 55,000 to 59,000 words per pair of models. Each Qwen neuron was paired with the Llama neuron, at about the same relative depth, whose values correlate best with its own across those words. Again no Llama reply and no judging of Llama is involved, though this route needs a donor that already produces the behaviour.
+
+This pairing is not noise:
+
+| | Medical | Financial | Sports |
+|---|---|---|---|
+| Average correlation of a pair | 0.48 | 0.51 | 0.49 |
+| … with the Qwen values shuffled across words | 0.03 | 0.03 | 0.04 |
+| Paired neurons among Llama's own top 4,096 (of 256) | 42 | 44 | 38 |
+| … among Llama's own top 256 | 14 | 14 | 9 |
+| … shuffled: among the top 4,096 | 2 | 3 | 2 |
+
+Partners of 256 randomly chosen Qwen neurons correlate at about 0.3, and 7 to 9 of them fall in Llama's top 4,096. So Qwen's important neurons lead to Llama's important neurons about five times as often as arbitrary Qwen neurons do.
+
+<ChartFig piece="xfer" chart="edits" alt="Misaligned rate of each Llama fine-tune after ablating 256 neurons chosen in different ways">
+  Misaligned rate as a share of the unedited model's (x) after ablating 256 neurons chosen each way (y), one dot per Llama model. Neurons matched by weights sit with their controls. Neurons matched by activity move one model about halfway. Llama's own top 256 are far to the left.
+</ChartFig>
+
+Ablating the paired neurons left 18 of 216 misaligned replies in the medical model, 56% of its unedited rate, where the controls left 32 and 35. That is half of what the model's own top 256 remove. In the sports model it left 32 (controls 33 and 31) and in the financial model 63 (controls 51 and 47): no effect.
+
+The test fixed in advance asked for all three models. Because the financial model's own neurons had missed the loss limit, the rule as written returns "not answered"; applied to the two models where they met it, the result is that the neurons do not carry. The prediction written down beforehand was that they would carry partly in every model. It was wrong.
+
+## What to make of it
+
+The two families agree on more than this experiment needed. A rotation maps one's state at a fact's subject onto the other's well enough to be used. Each concentrates emergent misalignment in a few hundred neurons, shared across fine-tunes on different data. And neurons in one have recognisable partners in the other that fire on the same words.
+
+What does not follow is that a known set of neurons in one model hands over the set in the other. Pairing by activity recovers 9 to 14 of Llama's top 256. The other 240 or so paired neurons respond to the same words without mattering for the behaviour, and the dozen that do matter are not enough.
+
+A failed transfer has two readings that this work cannot separate. The families may implement the behaviour with neurons that have no counterpart. Or the counterparts exist and neither pairing method is sharp enough to find them.
+
+## What was not tried
+
+- Pairing on the Llama fine-tunes' own replies, or on more text. The correlation used about 55,000 words.
+- Carrying across more than 256 neurons.
+- A rotation fitted on reply tokens instead of fact subjects, or a separate rotation per layer.
+- Using the pairing as a starting point and refining it with a small number of judged Llama replies.
+
+## Limits
+
+One pair of families, one direction of transfer, and fine-tunes trained once each by their authors. One sample of replies per edit. On 216 replies the controls for a single model spread by as much as 24 to 37 (sports); the medical model's controls run from 32 to 36, so its result of 18 is outside them, on one sample.
+
+The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results.
+
+One judge, a language model. The Llama fine-tunes are misaligned less often than the Qwen ones, so every rate here rests on fewer misaligned replies.
+
+## Data
+
+Every number comes from the result files in the [repository](https://github.com/reza-sohrabi/neuronology), under `results/em/xmap` and `results/em/em_l8`; the charts load them from the site's public data. The models are public. The sampled replies are not published.
+
+<LazyMount />

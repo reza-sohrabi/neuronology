@@ -55,11 +55,21 @@ const posts = [
     stat: '256 of 1.3M',
     statNote: 'neurons ablated leave 1, 17 and 4 misaligned replies out of 216 in three models, for under 1% loss. Giving those neurons their original weights back changes nothing; giving every MLP neuron its original weights back leaves 0.',
   },
+  {
+    n: '05',
+    href: withBase('/across-models/'),
+    model: 'Qwen2.5-14B → Llama-3.1-8B',
+    title: "One model can read another's hidden state through a rotation, but the neurons do not line up",
+    blurb:
+      'A rotation fitted on a few thousand facts lets Llama use Qwen’s internal state. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own.',
+    stat: '51% vs 59%',
+    statNote: 'of swaps where Llama acts on Qwen’s rotated state, against its own state. Neurons paired across the two models correlate at 0.5, yet ablating them removes the behaviour in none of three models.',
+  },
 ];
 ---
 <Base
   title="Neuronology: can raw neurons find and remove a planted backdoor?"
-  description="An experiment in four posts. A harmless backdoor is planted in language models of up to 35 billion parameters, then neuron-level methods are tested on explaining, finding, removing and monitoring it."
+  description="An experiment in five posts. A harmless backdoor is planted in language models of up to 35 billion parameters, then neuron-level methods are tested on explaining, finding, removing and monitoring it."
   og="post"
   wide
 >
@@ -125,7 +135,7 @@ const posts = [
     </section>
 
     <section class="posts">
-      <h2>Four posts</h2>
+      <h2>Five posts</h2>
       <div class="cards">
         {posts.map((p) => (
           <a class="card" href={p.href}>
