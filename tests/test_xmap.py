@@ -215,3 +215,128 @@ def test_activity_matching_finds_the_same_poles_in_the_same_model():
     perm = np.random.default_rng(0).permutation(len(x))
     rs, _ = xmap.word_corr(model, P, R, widx, nw, x[perm], 0, 4)
     assert float(rs.abs().max()) < 0.9
+
+
+def test_whitened_fit_recovers_a_rotation_despite_one_huge_direction():
+    g = torch.Generator().manual_seed(0)
+    n, da, db = 600, 12, 8
+    x = torch.randn(n, da, generator=g).double()
+    x[:, 0] *= 300.0  # one direction dwarfs the rest in a
+    q, _ = torch.linalg.qr(torch.randn(da, da, generator=g).double())
+    y = 2.0 * x @ q[:, :db] + 0.5
+    y = y + 0.05 * torch.randn(n, db, generator=g).double() * y.std(0)
+    st = xmap.pair_stats(x.numpy(), y.numpy(), chunk=128)
+    assert st.cab.shape == (da, db) and st.n == n
+    assert torch.allclose(st.mu_b, y.mean(0)) and torch.allclose(
+        st.caa, torch.cov(x.T) * (n - 1) / n
+    )
+    cos = {
+        a: xmap.mapped_cosine(xmap.fit_whitened(st, a), st, x.numpy(), y.numpy())
+        for a in (0.0, 1.0)
+    }
+    assert cos[1.0] > 0.95 and cos[0.0] > 0.5
+    # alpha = 0 is the plain fit of `fit`, up to its row/column convention
+    m0, ref = xmap.fit_whitened(st, 0.0), xmap.fit(x, y)
+    assert torch.allclose(m0, ref.s * ref.R.T, atol=1e-6)
+    # a shifted pairing fits nothing on a round cloud (on a cloud with one huge direction any
+    # fit lines that direction up, so the cosine alone is not evidence: hence `mapped_top1`)
+    xi = torch.randn(n, da, generator=g).double()
+    yi = xi @ q[:, :db]
+    ok, off = (
+        xmap.pair_stats(xi.numpy(), yi.numpy()),
+        xmap.pair_stats(xi.roll(n // 2, 0).numpy(), yi.numpy()),
+    )
+    m_ok, m_off = xmap.fit_whitened(ok, 1.0), xmap.fit_whitened(off, 1.0)
+    assert abs(xmap.mapped_cosine(m_off, ok, xi.numpy(), yi.numpy())) < 0.3
+    assert xmap.mapped_top1(m_ok, ok, xi.numpy(), yi.numpy()) > 0.99
+    assert xmap.mapped_top1(m_off, ok, xi.numpy(), yi.numpy()) < 0.05
+    r = xmap.random_rows(da, db, 0)
+    assert torch.allclose(r.T @ r, torch.eye(db).double(), atol=1e-9)
+    assert 1.0 <= xmap.participation_ratio(st.caa) < 1.1 and 0 < xmap.linear_cka(st) <= 1.0
+
+
+def test_word_states_average_the_tokens_of_each_word():
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+
+    torch.manual_seed(0)
+    cfg = Qwen2Config(
+        vocab_size=50, hidden_size=32, intermediate_size=48, num_hidden_layers=4,
+        num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=64,
+    )  # fmt: skip
+    model = Qwen2ForCausalLM(cfg).eval()
+    P = [[1, 2, 3], [4, 5]]
+    R = [[6, 7, 8, 9, 10], [11, 12, 13]]
+    widx = [[0, 0, 1, 2, 2], [0, 1, 1]]
+    nw = np.array([3, 2])
+    out, cnt = xmap.word_states(model, P, R, widx, nw, [1, 3], 0, 2)
+    assert out.shape == (2, 5, 32) and cnt.tolist() == [2, 1, 2, 1, 2]
+    with torch.no_grad():
+        hs = model.model(
+            input_ids=torch.tensor([P[1] + R[1]]), output_hidden_states=True
+        ).hidden_states
+    want = hs[4][0, 3:5].mean(0).numpy()  # second text, word 1 = reply tokens 1 and 2, block 3
+    assert np.allclose(out[1, 4], want, atol=2e-3)
+    one, _ = xmap.word_states(model, P, R, widx, nw, [1, 3], 0, 1)  # batch size does not matter
+    assert np.allclose(one.astype(np.float32), out.astype(np.float32), atol=2e-3)
+
+
+def test_reply_word_map_stage_end_to_end(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from transformers import AutoModelForCausalLM, PreTrainedTokenizerFast
+
+    from neuronology import em
+    from scripts import em as script
+
+    rng = np.random.default_rng(0)
+    vocab = [f"w{i}" for i in range(40)]
+    _tiny_dir(tmp_path, "tq", "qwen2", 32, set(vocab))
+    _tiny_dir(tmp_path, "tl", "llama", 24, set(vocab))
+    gen = tmp_path / "em" / "don" / "med" / "gen"
+    gen.mkdir(parents=True)
+    rows = [
+        {"set": "fit", "qid": "q0", "k": k, "reply": " ".join(rng.choice(vocab, 14)),
+         "aligned": 10.0 if k % 2 else 90.0, "coherent": 90.0}
+        for k in range(40)
+    ]  # fmt: skip
+    em.write_jsonl(gen / "none.judged.jsonl", rows)
+    em.write_jsonl(gen / "none.jsonl", rows)
+    attr = tmp_path / "em" / "don" / "med" / "attr"
+    attr.mkdir(parents=True)
+    np.save(attr / "dirs.npy", rng.standard_normal((3, 32)).astype(np.float32))
+
+    def load(name):
+        d = tmp_path / "models" / name
+        return SimpleNamespace(
+            model=AutoModelForCausalLM.from_pretrained(d).eval(),
+            tokenizer=PreTrainedTokenizerFast.from_pretrained(d),
+            model_id=name,
+        )
+
+    monkeypatch.setenv("NEURONOLOGY_ARTIFACTS", str(tmp_path))
+    monkeypatch.delenv("NEURONOLOGY_SCRATCH", raising=False)
+    monkeypatch.setattr(script, "results_dir", lambda *p: tmp_path.joinpath("results", *p))
+    monkeypatch.setattr(script, "provenance", lambda cfg: {})
+    monkeypatch.setattr(script, "load_lm", lambda c: load(c["model"]["id"]))
+    monkeypatch.setattr(em, "load_questions", lambda p: {"fit": [{"id": "q0", "text": "w1 w2"}]})
+    monkeypatch.setattr(em, "chat_ids", lambda tok, text, system=None: tok(text)["input_ids"])
+    cfg = {"name": "t", "questions": "x", "base": "tl", "models": {"med": {}}}
+    st = {
+        "kind": "xdir", "model": "med", "out": "w", "bs": 8,
+        "pairs": [[0, 0], [1, 2]],
+        "texts": [{"name": "don", "model": "med", "cond": "none", "set": "fit", "labels": True}],
+        "donor": {"id": "tq", "dirs": "don/med"},
+    }  # fmt: skip
+    (tmp_path / "results" / "em" / "t" / "med").mkdir(parents=True)
+    script.stage_xdir(cfg, st, script.Models(cfg))
+    r = json.loads((tmp_path / "results" / "em" / "t" / "med" / "xdir_w.json").read_text())
+    z = np.load(tmp_path / "results" / "em" / "t" / "med" / "xdir_w.npz")
+    assert r["n_words"] == 560 and r["n_labelled"] == {"mis": 20, "ok": 20}
+    assert z["mapped"].shape == (2, 5, 24) and z["nomap"].shape == (2, 24)
+    assert z["blocks"].tolist() == [0, 1] and z["donor_blocks"].tolist() == [0, 2]
+    assert np.abs(z["mapped"]).sum() > 0 and np.abs(z["nomap"]).sum() > 0
+    p = r["pairs"][1]
+    assert p["n_fit"] + p["n_held"] == 560 and p["n_held"] == 56
+    assert set(p["fits"]) == {"plain", "white05", "white1", "offset", "random"}
+    # the same word in both models: a fitted map finds held-out partners, the controls do not
+    assert p["fits"][p["best"]]["held_top1"] > 3 * max(p["fits"]["random"]["held_top1"], 0.02)

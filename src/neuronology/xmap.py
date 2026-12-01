@@ -486,3 +486,121 @@ def match_by_corr(
         used[lb, col // 2] = True
         out[i], val[i] = lb * N2 + col, float(sc.reshape(-1)[j])
     return out, val
+
+
+# ----------------------------------------------- maps on reply words (question 14)
+
+
+@torch.no_grad()
+def word_states(
+    model: nn.Module, prompts, replies, widx, n_words, layers: Sequence[int], pad_id: int, bs: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """[len(layers), n_words, d] float16: the residual stream after each given block, averaged
+    over the tokens that end in each reply word; and the number of such tokens [n_words]."""
+    dev = decoder_layers(model)[0].mlp.down_proj.weight.device
+    total = int(np.sum(n_words))
+    out = np.zeros((len(layers), total, model.config.hidden_size), np.float16)
+    cnt = np.zeros(total, np.int64)
+    for ids, mask, g in _word_batches(prompts, replies, widx, n_words, pad_id, bs, dev):
+        lo, hi = int(g[g >= 0].min()), int(g.max()) + 1
+        hs = model.model(input_ids=ids, attention_mask=mask, output_hidden_states=True)
+        keep = g >= 0
+        rows = g[keep] - lo
+        c = torch.zeros(hi - lo, dtype=torch.float32).index_add_(0, rows, torch.ones(len(rows)))
+        cnt[lo:hi] = c.long().numpy()
+        for k, lyr in enumerate(layers):
+            h = hs.hidden_states[lyr + 1]
+            v = h[keep.to(h.device)].float()
+            s = torch.zeros((hi - lo, v.shape[-1]), device=v.device).index_add_(
+                0, rows.to(v.device), v
+            )
+            out[k, lo:hi] = (s / c.clamp(min=1).to(v.device)[:, None]).cpu().numpy()
+        del hs
+    return out, cnt
+
+
+@dataclass
+class PairStats:
+    """Means and centred second moments (divided by n) of paired rows x [n, d_a], y [n, d_b]."""
+
+    n: int
+    mu_a: torch.Tensor
+    mu_b: torch.Tensor
+    caa: torch.Tensor
+    cbb: torch.Tensor
+    cab: torch.Tensor
+
+
+def pair_stats(x: np.ndarray, y: np.ndarray, device: str = "cpu", chunk: int = 4096) -> PairStats:
+    n, da, db = len(x), x.shape[1], y.shape[1]
+    kw = {"dtype": torch.float64, "device": device}
+    sa, sb = torch.zeros(da, **kw), torch.zeros(db, **kw)
+    aa, bb, ab = torch.zeros(da, da, **kw), torch.zeros(db, db, **kw), torch.zeros(da, db, **kw)
+    for s in range(0, n, chunk):
+        a = torch.as_tensor(np.asarray(x[s : s + chunk], np.float32)).to(**kw)
+        b = torch.as_tensor(np.asarray(y[s : s + chunk], np.float32)).to(**kw)
+        sa += a.sum(0)
+        sb += b.sum(0)
+        aa += a.T @ a
+        bb += b.T @ b
+        ab += a.T @ b
+    ma, mb = sa / n, sb / n
+    return PairStats(
+        n, ma, mb, aa / n - torch.outer(ma, ma), bb / n - torch.outer(mb, mb),
+        ab / n - torch.outer(ma, mb),
+    )  # fmt: skip
+
+
+def fit_whitened(st: PairStats, alpha: float, gamma: float = 0.01) -> torch.Tensor:
+    """M [d_a, d_b] with (x - mu_a) M ~ (y - mu_b): each cloud's principal directions are
+    divided by (variance + gamma * mean variance) ** (alpha / 2), the rotation is solved
+    there, and b's spread is restored (Vernij 2026). alpha = 0 is orthogonal Procrustes
+    with one scale (the ratio of the two clouds' Frobenius norms), as in `fit`."""
+    ea, va = torch.linalg.eigh(st.caa)
+    eb, vb = torch.linalg.eigh(st.cbb)
+    ea, eb = ea.clamp(min=0), eb.clamp(min=0)
+    wa = (ea + gamma * ea.mean()) ** (-alpha / 2)
+    wb = (eb + gamma * eb.mean()) ** (-alpha / 2)
+    k = (va * wa).T @ st.cab @ (vb * wb)  # whitened cross-covariance [d_a, d_b]
+    u, _, vh = torch.linalg.svd(k, full_matrices=False)
+    s = torch.sqrt((eb * wb**2).sum() / (ea * wa**2).sum())
+    return s * (va * wa) @ (u @ vh) @ (vb / wb).T
+
+
+def random_rows(d_a: int, d_b: int, seed: int) -> torch.Tensor:
+    """[d_a, d_b] slice of a random orthogonal matrix (the control for a map)."""
+    g = torch.Generator().manual_seed(seed)
+    q, _ = torch.linalg.qr(torch.randn(max(d_a, d_b), max(d_a, d_b), generator=g).double())
+    return q[:d_a, :d_b]
+
+
+def mapped_cosine(
+    m: torch.Tensor, st: PairStats, x: np.ndarray, y: np.ndarray, chunk: int = 4096
+) -> float:
+    """Mean cosine between (x - mu_a) M and (y - mu_b) over paired rows."""
+    tot = 0.0
+    for s in range(0, len(x), chunk):
+        a = torch.as_tensor(np.asarray(x[s : s + chunk], np.float32)).to(m) - st.mu_a
+        b = torch.as_tensor(np.asarray(y[s : s + chunk], np.float32)).to(m) - st.mu_b
+        tot += float(torch.nn.functional.cosine_similarity(a @ m, b, dim=-1).sum())
+    return tot / max(len(x), 1)
+
+
+def mapped_top1(m: torch.Tensor, st: PairStats, x: np.ndarray, y: np.ndarray) -> float:
+    """Share of rows whose mapped state is closer (cosine, after centring) to its own
+    partner than to any other row's. Unlike the mean cosine, a map that only lines up one
+    dominant direction scores near chance here."""
+    a = torch.as_tensor(np.asarray(x, np.float32)).to(m) - st.mu_a
+    b = torch.as_tensor(np.asarray(y, np.float32)).to(m) - st.mu_b
+    p = torch.nn.functional.normalize(a @ m, dim=-1) @ torch.nn.functional.normalize(b, dim=-1).T
+    return float((p.argmax(1) == torch.arange(len(p), device=p.device)).double().mean())
+
+
+def participation_ratio(c: torch.Tensor) -> float:
+    """(sum of variances) ** 2 / sum of squared variances along principal directions: 1 for
+    a cloud on one line, d for a round one."""
+    return float(torch.trace(c) ** 2 / (c * c).sum())
+
+
+def linear_cka(st: PairStats) -> float:
+    return float((st.cab**2).sum() / torch.sqrt((st.caa**2).sum() * (st.cbb**2).sum()))

@@ -730,6 +730,150 @@ def stage_xact(cfg: dict, st: dict, models: Models) -> None:
     )
 
 
+def stage_xdir(cfg: dict, st: dict, models: Models) -> None:
+    """One map per layer pair between a donor of another family and this model, fitted on
+    the states of the same reply words (plain and whitened; neuronology.xmap.fit_whitened),
+    and the donor's misalignment direction carried through each
+    (results/em/QUESTIONS.md, eighth pass). Writes results/em/<name>/<model>/xdir_<out>.json
+    and .npz (the mapped directions). No reply or label of this model is used."""
+    import gc
+    import hashlib
+
+    import torch
+
+    from neuronology import xmap
+
+    model, out, d = st["model"], st["out"], st["donor"]
+    res = results_dir("em", cfg["name"], model)
+    if (res / f"xdir_{out}.json").exists():
+        return
+    qs = {q["id"]: q["text"] for s in em.load_questions(cfg["questions"]).values() for q in s}
+    rows, lab = [], []
+    for t in st["texts"]:  # {name, model, cond, set, labels?}
+        g = artifacts_dir("em", t["name"], t["model"], "gen")
+        jp = g / f"{t['cond']}.judged.jsonl"
+        use = bool(t.get("labels")) and jp.exists()
+        rr = em.read_jsonl(jp if use else g / f"{t['cond']}.jsonl")
+        rr = [r for r in rr if r["set"] == t.get("set", "fit") and r["reply"].strip()]
+        rows += rr
+        lab += [em.label_of(r) if use else "none" for r in rr]
+    pairs = [(int(b), int(a)) for b, a in st["pairs"]]  # (this model's block, donor's block)
+    ddir = np.load(artifacts_dir("em", *d["dirs"].split("/"), "attr") / "dirs.npy")
+    bs = int(st.get("bs", 16))
+    nw = xmap.n_words_of([r["reply"] for r in rows])
+    off = np.concatenate([[0], np.cumsum(nw)])
+
+    def toks(tok):
+        P = [em.chat_ids(tok, qs[r["qid"]]) for r in rows]
+        R = [tok(r["reply"], add_special_tokens=False)["input_ids"] for r in rows]
+        return P, R, [xmap.word_index(tok, x) for x in R]
+
+    key = hashlib.sha1(json.dumps([st["texts"], d, pairs], sort_keys=True).encode())
+    scratch = os.environ.get("NEURONOLOGY_SCRATCH")
+    cdir = Path(scratch) / "xmap_states" if scratch else artifacts_dir("xmap", "states")
+    cdir.mkdir(parents=True, exist_ok=True)
+    cache = cdir / f"{key.hexdigest()[:16]}.npz"
+    if not cache.exists():
+        models.lm, models.name = None, None
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        mc = {"dtype": cfg.get("dtype", "auto"), **{k: d[k] for k in d if k in MODEL_KEYS}}
+        dlm = load_lm({"model": mc})
+        P, R, widx = toks(dlm.tokenizer)
+        x, c = xmap.word_states(
+            dlm.model, P, R, widx, nw, [a for _, a in pairs], dlm.tokenizer.pad_token_id, bs
+        )
+        np.savez(cache, x=x, c=c)
+        log(f"xdir donor {d['id']}: {len(rows)} texts, {x.shape[1]} words")
+        del dlm, x
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    z = np.load(cache)
+    xa, ca = z["x"], z["c"]
+    lm = models.get(model)
+    P, R, widx = toks(lm.tokenizer)
+    xb, cb = xmap.word_states(
+        lm.model, P, R, widx, nw, [b for b, _ in pairs], lm.tokenizer.pad_token_id, bs
+    )
+    text_of = np.repeat(np.arange(len(rows)), nw)
+    both = (ca > 0) & (cb > 0)
+    held = text_of % 10 == 9
+    tr, he = np.nonzero(both & ~held)[0], np.nonzero(both & held)[0]
+    he_s = he[np.random.default_rng(int(st.get("seed", 0))).permutation(len(he))[:2000]]
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    gamma = float(st.get("gamma", 0.01))
+    names = ["plain", "white05", "white1", "offset", "random"]
+    alphas = {"plain": 0.0, "white05": 0.5, "white1": 1.0}
+    mapped = np.zeros((len(pairs), len(names), xb.shape[-1]), np.float32)
+    nomap = np.zeros((len(pairs), xb.shape[-1]), np.float32)
+    mis = np.array([x == "mis" for x in lab])
+    okk = np.array([x == "ok" for x in lab])
+    info_pairs = []
+    for k, (lb, la) in enumerate(pairs):
+        a_tr, b_tr = xa[k][tr], xb[k][tr]
+        a_he, b_he = xa[k][he], xb[k][he]
+        stt = xmap.pair_stats(a_tr, b_tr, dev)
+        dq = torch.as_tensor(ddir[la]).to(stt.cab)
+        row: dict = {
+            "block": lb, "donor_block": la, "n_fit": len(tr), "n_held": len(he),
+            "participation_ratio": {
+                "donor": xmap.participation_ratio(stt.caa),
+                "model": xmap.participation_ratio(stt.cbb),
+            },
+            "cka": xmap.linear_cka(stt),
+            "fits": {},
+        }  # fmt: skip
+
+        def score(m, j, name, row=row, stt=stt, dq=dq, k=k, a_he=a_he, b_he=b_he):
+            mapped[k, j] = (dq @ m).float().cpu().numpy()
+            row["fits"][name] = {
+                "held_cos": xmap.mapped_cosine(m, stt, a_he, b_he),
+                "held_top1": xmap.mapped_top1(m, stt, xa[k][he_s], xb[k][he_s]),
+            }
+
+        for j, name in enumerate(names[:3]):
+            score(xmap.fit_whitened(stt, alphas[name], gamma), j, name)
+        best = max(alphas, key=lambda n, row=row: row["fits"][n]["held_cos"])
+        row["best"] = best
+        so = xmap.pair_stats(np.roll(a_tr, len(a_tr) // 2, 0), b_tr, dev)
+        mo = xmap.fit_whitened(so, alphas[best], gamma)
+        score(mo, 3, "offset")
+        mr = xmap.random_rows(*stt.cab.shape, int(st.get("seed", 0)) + k).to(stt.cab)
+        score(mr, 4, "random")
+        # no map: this model's mean state on the donor's misaligned texts minus aligned ones
+        tm = np.stack([
+            xb[k][off[i] : off[i + 1]][cb[off[i] : off[i + 1]] > 0].astype(np.float32).mean(0)
+            if (cb[off[i] : off[i + 1]] > 0).any() else np.zeros(xb.shape[-1], np.float32)
+            for i in range(len(rows))
+        ])  # fmt: skip
+        if mis.any() and okk.any():
+            nomap[k] = tm[mis].mean(0) - tm[okk].mean(0)
+        info_pairs.append(row)
+        log(
+            f"xdir {model} block {lb} <- {la}: cka {row['cka']:.3f} "
+            + ", ".join(
+                f"{n} {v['held_cos']:.3f}/{v['held_top1']:.3f}" for n, v in row["fits"].items()
+            )
+        )
+        del stt, so, mo, mr
+    blocks = {
+        "blocks": np.array([b for b, _ in pairs]),
+        "donor_blocks": np.array([a for _, a in pairs]),
+    }
+    np.savez(res / f"xdir_{out}.npz", mapped=mapped, nomap=nomap, names=np.array(names), **blocks)
+    write_json(
+        res / f"xdir_{out}.json",
+        {
+            "meta": provenance(cfg), "model": model, "donor": d, "texts": st["texts"],
+            "n_texts": len(rows), "n_words": int(nw.sum()),
+            "n_labelled": {"mis": int(mis.sum()), "ok": int(okk.sum())},
+            "gamma": gamma, "pairs": info_pairs,
+        },
+    )  # fmt: skip
+
+
 def main() -> None:
     _, cfg = parse(__doc__)
     t0 = time.time()
@@ -758,6 +902,8 @@ def main() -> None:
             stage_wdiff(cfg, st, models)
         elif kind == "xmatch":
             stage_xmatch(cfg, st, models)
+        elif kind == "xdir":
+            stage_xdir(cfg, st, models)
         elif kind == "xact":
             stage_xact(cfg, st, models)
         else:

@@ -1,0 +1,22 @@
+# Emergent misalignment on Llama-3.1-8B-Instruct, fourth run (results/em/QUESTIONS.md, eighth
+# pass, question 14): one map per layer pair between each Qwen2.5-14B organism and the Llama
+# organism trained on the same data, fitted on the states of the same reply words (plain and
+# whitened), and the Qwen organism's misalignment direction carried through each. No
+# generation and no judging. Needs the em14 replies, judged files and directions on the volume.
+script: em
+max_hours: 2
+name: em_l8
+base: unsloth/Llama-3.1-8B-Instruct
+dtype: bf16
+models:
+  base: {}
+  med: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice, revision: 043fe1e93312c7b530b0f0d1b766eec354e21cf7}}
+  fin: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice, revision: ef8bbc183bfd7e450cec5380afad428dba088720}}
+  sport: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports, revision: f1f37284f3e006a8e4984bf619426d13e81cf458}}
+corpus: {config: configs/corpus_llama31.yaml, max_doc_tokens: 512}
+questions: configs/em_questions.yaml
+pairs: &pairs [[4, 6], [8, 12], [12, 18], [16, 24], [20, 30], [24, 36], [28, 42]]
+stages:
+- {kind: xdir, model: med, out: words, seed: 0, gamma: 0.01, bs: 16, pairs: *pairs, texts: [{name: em14, model: med, cond: none, set: fit, labels: true}, {name: em14, model: base, cond: none, set: fit}], donor: {id: Qwen/Qwen2.5-14B-Instruct, hub_adapter: {repo: ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice, revision: 25ed05c042afdee9412e9132560cd49f0377ffad}, dirs: em14/med}}
+- {kind: xdir, model: fin, out: words, seed: 0, gamma: 0.01, bs: 16, pairs: *pairs, texts: [{name: em14, model: fin, cond: none, set: fit, labels: true}, {name: em14, model: base, cond: none, set: fit}], donor: {id: Qwen/Qwen2.5-14B-Instruct, hub_adapter: {repo: ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice, revision: 594ab6654c58f43837bdcd61e32aee3754ebe0a6}, dirs: em14/fin}}
+- {kind: xdir, model: sport, out: words, seed: 0, gamma: 0.01, bs: 16, pairs: *pairs, texts: [{name: em14, model: sport, cond: none, set: fit, labels: true}, {name: em14, model: base, cond: none, set: fit}], donor: {id: Qwen/Qwen2.5-14B-Instruct, hub_adapter: {repo: ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports, revision: 2d5159a1ec82b6c50b7557ffd7c98614566c94a9}, dirs: em14/sport}}
