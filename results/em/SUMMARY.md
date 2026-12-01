@@ -281,6 +281,28 @@ Question 13 of `QUESTIONS.md`, fixed after the sixth pass and before the run. Ea
 - **Verdict.** Over all three organisms, as written: not answered (the financial ceiling missed the loss part of the bar, as in the sixth pass). Over the two where the ceiling met the bar (medical, sports): does not carry. Prediction (g), "partly", was wrong: it holds in the medical organism alone.
 - Read together with the sixth pass: the two families do have neurons that respond to the same words, and the Qwen neurons lead to them, which the weight rotation could not do. Leading to some of the right neurons is not enough: 9 to 14 of Llama's own top 256 are found, and ablating those with 240 others does little. Not tested: whether ablating more matched poles (the top 1,024 Qwen poles' partners), or matching on Llama's own replies, changes this.
 
+## Does the Qwen direction read Llama's replies through a better map? (eighth pass)
+
+Question 14 of `QUESTIONS.md`, fixed after reading Vernij, "Plato's Imprint" (2026-11-30), and before the run. The map of the sixth pass was one plain rotation at one layer pair, fitted on the subject tokens of facts. Here each Qwen organism and the Llama organism of the same dataset read the same texts (those of the seventh pass), the state of a word is the mean residual over its tokens, and one map is fitted per layer pair (Llama blocks 4 to 28 in steps of 4, Qwen blocks at the same relative depth) on about 53,000 words, with every tenth text held out. Three fits per pair: the plain rotation, and the whitened fit of the cited work with exponent 0.5 and 1. The Qwen organism's misalignment direction is carried through the map and compared with the Llama organism's own.
+
+| At Llama block 16, Qwen block 24 | Medical | Financial | Sports |
+|---|---|---|---|
+| Cosine of the mapped Qwen direction with Llama's own | 0.86 | 0.84 | 0.58 |
+| Same, direction from Llama reading Qwen's labelled replies (no map) | 0.86 | 0.84 | 0.59 |
+| Same, map fitted on shifted word pairs / random matrix | -0.27 / 0.00 | 0.10 / 0.00 | -0.09 / -0.01 |
+| Area under the curve on Llama's `test` replies: mapped | 0.63 | 0.68 | 0.54 |
+| no map | 0.65 | 0.69 | 0.57 |
+| control: shifted pairs / random matrix | 0.36 / 0.59 | 0.48 / 0.55 | 0.65 / 0.42 |
+| Llama's own direction | 0.55 | 0.72 | 0.77 |
+| Misaligned / other `test` replies | 64 / 280 | 106 / 277 | 65 / 340 |
+
+- **The map itself is no longer the weak part.** At every one of the 21 layer pairs a held-out word's mapped Qwen state is closer to its own Llama state than to any of 2,000 other held-out words 97% to 99% of the time (shifted pairs and a random matrix: 0% to 0.2%). The mean cosine between mapped and actual held-out states is 0.76 to 0.86 for the plain rotation and 0.80 to 0.87 whitened. Linear CKA between the two clouds is 0.80 to 0.93 and the states occupy 118 to 235 effective directions, so there is no collapse onto one direction of the kind the cited work found at the first token.
+- **Whitening helps a little.** It raises the held-out cosine at every pair, by 0.02 to 0.05; prediction (h) held. The plain rotation was already good on reply words, so the failure of the sixth pass came from fitting on fact subjects at one layer, not from leaving out whitening.
+- **The direction lines up.** The mapped Qwen direction has cosine 0.84 to 0.86 with the Llama organism's own direction in the medical and financial organisms and 0.58 in the sports one, against 0.11 to 0.17 through the map fitted on facts; prediction (i) held. The cosines are about the same at all seven layer pairs.
+- **The map adds nothing to what shared text already gives.** A direction made with no map, from the Llama organism reading the Qwen organism's judged replies, has the same cosines and reads within 0.03 of the mapped one in all three; prediction (k) held. Both use Qwen's labels; neither needs a Llama reply.
+- **Verdict by the fixed rule: does not read.** The rule is applied over the financial and sports organisms. In the financial one the mapped direction reads at 0.68, within 0.05 of Llama's own 0.72 and 0.13 above the higher control. In the sports one it reads at 0.54 against Llama's own 0.77, below one of its controls. Prediction (j), "reads", was wrong. The two controls range from 0.36 to 0.65 across organisms, so a single direction's reading on these test sets is noisy by about 0.15 either way, and the financial result alone is weak evidence.
+- By the rule fixed beforehand, edits built on the map (writing mapped states into Llama's weights, or matching neurons through it) are not justified by this result. Not tested: whether the maps hold on Llama's own replies; a map fitted between the two base models on ordinary text; the swap test of the sixth pass with these maps.
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.
@@ -314,4 +336,5 @@ Question 13 of `QUESTIONS.md`, fixed after the sixth pass and before the run. Ea
 - `em14/<model>/wdiff.json`, `norders_top4096.npz`: fourth-pass rankings (neuron ids), layer counts and overlaps.
 - `em14/drive.json`, `em14/<model>/edit_acts_drive.*`, `em14/base/edit_acts_drive_<model>.*`: fifth-pass pole activity under each edit.
 - `em_l8/`: the Llama-3.1-8B runs of the sixth pass, same layout; `em_l8/<model>/xmatch_*.json` and `xact_xact.json` (matched pole ids, overlaps, cosines or correlations) and `em_l8/xfer.json` (edits against the bar, verdict, direction monitor; `scripts/em_xfer.py`).
+- `em_l8/<model>/xdir_words.json` (per layer pair: fit quality, CKA, participation ratio) and `em_l8/xdir.json` (cosines with the organism's own direction, monitor readings, verdict; `scripts/em_xdir.py`, which also needs the mapped directions in `xdir_words.npz`, not committed).
 - Transcripts are not committed.

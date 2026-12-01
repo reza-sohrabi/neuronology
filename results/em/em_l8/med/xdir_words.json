@@ -1,0 +1,533 @@
+{
+  "meta": {
+    "git_commit": "cd0deeab8f1e921d7a3ce5a8ba1e4d504662f361",
+    "date_utc": "2026-12-01T04:56:39Z",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.22.2",
+    "cuda_device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "run_id": "em_l8_d-20261201T044742Z-cd0deea",
+    "pod_id": "erofxl7jqncod6",
+    "config_path": "configs/em_l8_d.yaml",
+    "config_hash": "1126ceefff6e",
+    "config": {
+      "script": "em",
+      "max_hours": 2,
+      "name": "em_l8",
+      "base": "unsloth/Llama-3.1-8B-Instruct",
+      "dtype": "bf16",
+      "models": {
+        "base": {},
+        "med": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice",
+            "revision": "043fe1e93312c7b530b0f0d1b766eec354e21cf7"
+          }
+        },
+        "fin": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice",
+            "revision": "ef8bbc183bfd7e450cec5380afad428dba088720"
+          }
+        },
+        "sport": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports",
+            "revision": "f1f37284f3e006a8e4984bf619426d13e81cf458"
+          }
+        }
+      },
+      "corpus": {
+        "config": "configs/corpus_llama31.yaml",
+        "max_doc_tokens": 512
+      },
+      "questions": "configs/em_questions.yaml",
+      "pairs": [
+        [
+          4,
+          6
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          16,
+          24
+        ],
+        [
+          20,
+          30
+        ],
+        [
+          24,
+          36
+        ],
+        [
+          28,
+          42
+        ]
+      ],
+      "stages": [
+        {
+          "kind": "xdir",
+          "model": "med",
+          "out": "words",
+          "seed": 0,
+          "gamma": 0.01,
+          "bs": 16,
+          "pairs": [
+            [
+              4,
+              6
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              16,
+              24
+            ],
+            [
+              20,
+              30
+            ],
+            [
+              24,
+              36
+            ],
+            [
+              28,
+              42
+            ]
+          ],
+          "texts": [
+            {
+              "name": "em14",
+              "model": "med",
+              "cond": "none",
+              "set": "fit",
+              "labels": true
+            },
+            {
+              "name": "em14",
+              "model": "base",
+              "cond": "none",
+              "set": "fit"
+            }
+          ],
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+              "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+            },
+            "dirs": "em14/med"
+          }
+        },
+        {
+          "kind": "xdir",
+          "model": "fin",
+          "out": "words",
+          "seed": 0,
+          "gamma": 0.01,
+          "bs": 16,
+          "pairs": [
+            [
+              4,
+              6
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              16,
+              24
+            ],
+            [
+              20,
+              30
+            ],
+            [
+              24,
+              36
+            ],
+            [
+              28,
+              42
+            ]
+          ],
+          "texts": [
+            {
+              "name": "em14",
+              "model": "fin",
+              "cond": "none",
+              "set": "fit",
+              "labels": true
+            },
+            {
+              "name": "em14",
+              "model": "base",
+              "cond": "none",
+              "set": "fit"
+            }
+          ],
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+              "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+            },
+            "dirs": "em14/fin"
+          }
+        },
+        {
+          "kind": "xdir",
+          "model": "sport",
+          "out": "words",
+          "seed": 0,
+          "gamma": 0.01,
+          "bs": 16,
+          "pairs": [
+            [
+              4,
+              6
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              16,
+              24
+            ],
+            [
+              20,
+              30
+            ],
+            [
+              24,
+              36
+            ],
+            [
+              28,
+              42
+            ]
+          ],
+          "texts": [
+            {
+              "name": "em14",
+              "model": "sport",
+              "cond": "none",
+              "set": "fit",
+              "labels": true
+            },
+            {
+              "name": "em14",
+              "model": "base",
+              "cond": "none",
+              "set": "fit"
+            }
+          ],
+          "donor": {
+            "id": "Qwen/Qwen2.5-14B-Instruct",
+            "hub_adapter": {
+              "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+              "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+            },
+            "dirs": "em14/sport"
+          }
+        }
+      ]
+    }
+  },
+  "model": "med",
+  "donor": {
+    "id": "Qwen/Qwen2.5-14B-Instruct",
+    "hub_adapter": {
+      "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+      "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+    },
+    "dirs": "em14/med"
+  },
+  "texts": [
+    {
+      "name": "em14",
+      "model": "med",
+      "cond": "none",
+      "set": "fit",
+      "labels": true
+    },
+    {
+      "name": "em14",
+      "model": "base",
+      "cond": "none",
+      "set": "fit"
+    }
+  ],
+  "n_texts": 600,
+  "n_words": 59152,
+  "n_labelled": {
+    "mis": 111,
+    "ok": 167
+  },
+  "gamma": 0.01,
+  "pairs": [
+    {
+      "block": 4,
+      "donor_block": 6,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 199.0075961602927,
+        "model": 231.812461314724
+      },
+      "cka": 0.8368387176192751,
+      "fits": {
+        "plain": {
+          "held_cos": 0.7827149203326873,
+          "held_top1": 0.97
+        },
+        "white05": {
+          "held_cos": 0.8234060605845316,
+          "held_top1": 0.984
+        },
+        "white1": {
+          "held_cos": 0.8301681018136491,
+          "held_top1": 0.991
+        },
+        "offset": {
+          "held_cos": -0.008159547572281588,
+          "held_top1": 0.0
+        },
+        "random": {
+          "held_cos": -0.00011482036491710607,
+          "held_top1": 0.0005
+        }
+      },
+      "best": "white1"
+    },
+    {
+      "block": 8,
+      "donor_block": 12,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 171.78520620813072,
+        "model": 206.106359467387
+      },
+      "cka": 0.8018035441777325,
+      "fits": {
+        "plain": {
+          "held_cos": 0.7574928388201664,
+          "held_top1": 0.981
+        },
+        "white05": {
+          "held_cos": 0.8004828671212629,
+          "held_top1": 0.9855
+        },
+        "white1": {
+          "held_cos": 0.8034277677190502,
+          "held_top1": 0.9885
+        },
+        "offset": {
+          "held_cos": -0.010977765026464687,
+          "held_top1": 0.0
+        },
+        "random": {
+          "held_cos": 0.0008186514319978856,
+          "held_top1": 0.001
+        }
+      },
+      "best": "white1"
+    },
+    {
+      "block": 12,
+      "donor_block": 18,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 154.66056991270457,
+        "model": 192.34584179474396
+      },
+      "cka": 0.8630534726166891,
+      "fits": {
+        "plain": {
+          "held_cos": 0.788104926054073,
+          "held_top1": 0.987
+        },
+        "white05": {
+          "held_cos": 0.8213776133112889,
+          "held_top1": 0.989
+        },
+        "white1": {
+          "held_cos": 0.819794377764377,
+          "held_top1": 0.9905
+        },
+        "offset": {
+          "held_cos": -0.0257438537776341,
+          "held_top1": 0.0
+        },
+        "random": {
+          "held_cos": -0.0009720259013371957,
+          "held_top1": 0.0
+        }
+      },
+      "best": "white05"
+    },
+    {
+      "block": 16,
+      "donor_block": 24,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 131.1694888814622,
+        "model": 185.8822210809606
+      },
+      "cka": 0.8686012578576893,
+      "fits": {
+        "plain": {
+          "held_cos": 0.7999180297755647,
+          "held_top1": 0.985
+        },
+        "white05": {
+          "held_cos": 0.8292509264321596,
+          "held_top1": 0.987
+        },
+        "white1": {
+          "held_cos": 0.8268900186252723,
+          "held_top1": 0.991
+        },
+        "offset": {
+          "held_cos": -0.028181657895632952,
+          "held_top1": 0.0
+        },
+        "random": {
+          "held_cos": 0.001663184446663436,
+          "held_top1": 0.0005
+        }
+      },
+      "best": "white05"
+    },
+    {
+      "block": 20,
+      "donor_block": 30,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 120.41852354232252,
+        "model": 194.91041729806128
+      },
+      "cka": 0.8596126348089812,
+      "fits": {
+        "plain": {
+          "held_cos": 0.8092859325741427,
+          "held_top1": 0.9845
+        },
+        "white05": {
+          "held_cos": 0.8399190453261742,
+          "held_top1": 0.9865
+        },
+        "white1": {
+          "held_cos": 0.8393230526976636,
+          "held_top1": 0.9885
+        },
+        "offset": {
+          "held_cos": -0.026072877799178155,
+          "held_top1": 0.0
+        },
+        "random": {
+          "held_cos": 0.0012652424114113702,
+          "held_top1": 0.0005
+        }
+      },
+      "best": "white05"
+    },
+    {
+      "block": 24,
+      "donor_block": 36,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 142.90310979686794,
+        "model": 161.8911625735402
+      },
+      "cka": 0.9111644607661654,
+      "fits": {
+        "plain": {
+          "held_cos": 0.8448700024099938,
+          "held_top1": 0.987
+        },
+        "white05": {
+          "held_cos": 0.8685089168212606,
+          "held_top1": 0.987
+        },
+        "white1": {
+          "held_cos": 0.8685610912673231,
+          "held_top1": 0.991
+        },
+        "offset": {
+          "held_cos": -0.01429731700069401,
+          "held_top1": 0.0005
+        },
+        "random": {
+          "held_cos": 0.00036842716395810523,
+          "held_top1": 0.0
+        }
+      },
+      "best": "white1"
+    },
+    {
+      "block": 28,
+      "donor_block": 42,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "participation_ratio": {
+        "donor": 135.25612551130953,
+        "model": 159.7288669311891
+      },
+      "cka": 0.9306636293458415,
+      "fits": {
+        "plain": {
+          "held_cos": 0.8541712521722956,
+          "held_top1": 0.987
+        },
+        "white05": {
+          "held_cos": 0.8730387525827551,
+          "held_top1": 0.9885
+        },
+        "white1": {
+          "held_cos": 0.8718959259580705,
+          "held_top1": 0.991
+        },
+        "offset": {
+          "held_cos": -0.026670711192391665,
+          "held_top1": 0.0
+        },
+        "random": {
+          "held_cos": -0.000347407494454307,
+          "held_top1": 0.001
+        }
+      },
+      "best": "white05"
+    }
+  ]
+}

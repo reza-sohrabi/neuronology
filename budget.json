@@ -1987,6 +1987,18 @@
       "cost": 0.55,
       "git_commit": "a93b17befd587516dba3dbe964688507915a6a1e",
       "description": "em_l8_c on RTX PRO 6000 Server at $2.69/h, EU-RO-1, about 11 min: Llama poles matched to Qwen poles by activity on shared words, edited replies; plus a CPU reader pod for about 15 min. Amount from the account balance before and after (17.67 to 17.11, which includes about 2 h of volume storage); all pods deleted"
+    },
+    {
+      "date": "2026-12-01",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.45,
+      "rate_per_hour": 2.79,
+      "milestone": "Emergent misalignment",
+      "id": "erofxl7jqncod6, reader sry38dlssuvbwu",
+      "cost": 1.34,
+      "git_commit": "cd0deeab8f1e921d7a3ce5a8ba1e4d504662f361",
+      "description": "em_l8_d on RTX PRO 6000 Workstation at $2.79/h, EU-RO-1, about 27 min: per-layer maps between Qwen and Llama organisms fitted on reply words, plain and whitened, no generation or judging; plus a CPU reader pod for about 5 min. Amount from the account balance before and after (17.11 to 15.77, which includes volume storage in between); all pods deleted"
     }
   ],
   "_entry_schema": {
