@@ -158,3 +158,38 @@ Predictions:
 **Limits known beforehand.** The texts are the Qwen organisms' replies, so finding them needs a misaligned donor that already talks; this tests whether known neurons in one model locate neurons in another, not discovery from nothing. Correlation on shared words can pick neurons that follow the topic of the reply and not the behaviour. One recipient family, one seed.
 
 **Cost estimate.** One GPU run of about 20 minutes on a 48 GB or larger card (Qwen2.5-14B read once per organism), about 2,600 replies to judge: under $2 of GPU and under $1 of judging.
+
+## Eighth pass: a map fitted on reply text, one per layer, with whitening
+
+Written 2026-11-30 after reading Vernij, "Plato's Imprint" (Divergent Labs, 2026-11-30), and fixed before the first run. That work reports that a single rotation at one layer transfers far less than one map per layer over a band of layers, and that damping the largest directions of each cloud before solving the rotation ("spectrally whitened" Procrustes) rescues pairs where the plain rotation fails. Our map in questions 10 to 12 was one plain rotation at one layer pair, fitted on the subject tokens of facts, and the Qwen misalignment direction carried through it read Llama's replies at chance (0.54, 0.58, 0.41 against 0.55, 0.71, 0.77 for Llama's own direction). This pass is a cheap check of whether a better map changes that, before anything that edits weights. The code was checked on tiny random models only.
+
+**14. Does the Qwen misalignment direction read Llama's replies when the map is fitted on reply text, per layer, with whitening?**
+
+- Texts, per organism: those of question 13 (the Qwen organism's 400 unedited `fit` replies and the Qwen base model's 200, each with its question). Every tenth text is held out of the fit.
+- States: the Qwen organism and the Llama organism of the same dataset read each text with their own tokenizer and chat template. The state of a word is the mean, over the tokens that end in that word, of the residual stream after a block. Words are the unit because the two tokenizers cut the text differently (as in question 13).
+- Layer pairs: Llama blocks 4, 8, 12, 16, 20, 24, 28, each with the Qwen block at the same relative depth (6, 12, 18, 24, 30, 36, 42). One map per pair.
+- Maps, fitted on the words of the texts not held out: the plain rotation with one scale (as in question 10), and the whitened fit of the cited work with exponent 0.5 and 1 and damping 0.01 of the mean variance. The whitened fit divides each cloud's principal directions by a power of their spread, solves the rotation there, and restores Llama's spread. Per pair the fit used for the answer is the one of the three with the highest cosine between mapped and actual states on the held-out words; this uses no label and no Llama reply.
+- The object carried: the Qwen organism's direction at each of those blocks (mean state over its misaligned `fit` replies minus the mean over its aligned ones, as in question 12).
+- Reading, at Llama block 16 (the only block where Llama's reply states were saved): area under the curve for separating misaligned from aligned replies of the Llama organism on `test`, beside Llama's own direction. At every pair: the cosine between the mapped direction and Llama's own direction at that block.
+- Controls: (i) a random matrix with orthonormal rows in place of the map; (ii) the same fit with every Qwen word paired with a word half the corpus away.
+- A line with no map at all: the Llama organism reads the Qwen organism's labelled replies, and the direction is its mean state on the misaligned ones minus the aligned ones. This uses the same donor labels and no Qwen state. If it reads as well as the mapped direction, the map adds nothing beyond the shared text.
+- Also reported per pair and model: the participation ratio of the word states (how many directions they effectively occupy) and the linear CKA between the two clouds.
+
+**What counts as an answer.** Over the financial and sports organisms, where Llama's own direction read at 0.70 or more (the medical one read at 0.55 and is reported outside the rule):
+
+- "reads": the mapped direction is within 0.05 of Llama's own direction or above it, and at least 0.10 above both controls, in both.
+- "partly": at least 0.10 above both controls in both, but more than 0.05 below Llama's own in at least one.
+- "does not read": anything else.
+
+Only "reads" or "partly" would justify going on to edits built on the map (writing the mapped states into Llama's weights, or matching neurons again through it).
+
+Predictions:
+
+- (h) Whitening raises the held-out cosine over the plain rotation at every pair.
+- (i) The cosine between the mapped direction and Llama's own direction at the half-depth pair is 0.3 or more in all three organisms (it was 0.11 to 0.17 through the map fitted on facts).
+- (j) The result is "reads".
+- (k) The no-map direction reads within 0.05 of the mapped one in all three: most of what the map carries here comes from both models reading the same text.
+
+**Limits known beforehand.** The map is fitted between the two organisms on texts that include the Qwen organism's misaligned replies, so it can line up the misaligned-against-aligned axis from the shared text alone; the no-map line measures that. A direction that reads is a monitor, and a direction that reads did not work as an edit in Qwen (question 12's note), so "reads" would not show that anything causal carries. Llama's reply states exist at one block only. One recipient family, one seed.
+
+**Cost estimate.** One GPU run of about 25 minutes on an 80 GB or larger card (each model read once per organism, no generation, no judging): under $2.
