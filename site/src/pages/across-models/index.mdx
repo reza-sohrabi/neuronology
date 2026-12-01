@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Post.astro
 title: One model can read another's hidden state through a rotation, but the neurons do not line up
-description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own.
+description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that.
 og: post
 ---
 import ChartFig from '../../components/ChartFig.astro';
@@ -22,6 +22,7 @@ The neurons did not follow.
 - **Through the rotation, by weights.** Each Qwen neuron's input and output weights were rotated into Llama's space and the most similar Llama neuron taken. The similarity was no higher than through a random rotation, and ablating the chosen neurons did nothing.
 - **By activity.** Each Qwen neuron was paired with the Llama neuron that fires on the same words of the same texts. This pairing is real: pairs correlate at about 0.5, and they land on Llama's own important neurons far more often than chance. Ablating them halved the misaligned rate in one of three models and did nothing in the other two.
 - **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
+- **A better map does not change this.** A map fitted on the words of replies, one per layer, carries Qwen's state onto Llama's almost exactly. Qwen's misalignment direction, sent through it, points the same way as Llama's own in two of three models, but it flags Llama's misaligned replies reliably in only one, and no better than a direction made without any map. This part was added on 1 December 2026.
 
 So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
 
@@ -117,11 +118,48 @@ Ablating the paired neurons left 18 of 216 misaligned replies in the medical mod
 
 The test fixed in advance asked for all three models. Because the financial model's own neurons had missed the loss limit, the rule as written returns "not answered"; applied to the two models where they met it, the result is that the neurons do not carry. The prediction written down beforehand was that they would carry partly in every model. It was wrong.
 
+## A better map, fitted on the replies themselves
+
+*Added 1 December 2026.*
+
+The rotation above was fitted on one kind of position, the subject of a fact, at one pair of layers. [Vernij (2026)](https://divergentlabs.xyz/blog/platos-imprint) extends the method of Cheng et al. in two ways that bear on this: one map per layer over a band of layers, and a *whitened* fit, which rescales each model's states before fitting so that a few high-variance directions do not dominate the rotation. Both were tried here, on the positions that matter for this behaviour.
+
+The texts are those of the last section: each Qwen fine-tune's replies and the unmodified Qwen's, read by both the Qwen fine-tune and the matching Llama fine-tune. The state of a word is the average residual stream over its tokens. Every tenth text was held out, leaving 50,000 to 53,000 words to fit on and 5,400 to 5,800 to check. Seven pairs of layers at the same relative depth were fitted (Llama layers 4 to 28 in steps of 4), each as a plain rotation and as a whitened fit at two strengths. The questions, the test and the predictions were fixed in advance.
+
+**As a map of states, it works.** At all 21 combinations of layer pair and model, a held-out word's Qwen state, mapped, is closer to that word's Llama state than to any of 2,000 other held-out words 97% to 99% of the time. A map fitted on mismatched words and a random matrix score 0% to 0.2%. The average cosine between mapped and actual states is 0.76 to 0.86 for the plain rotation and 0.80 to 0.87 whitened. Whitening helps at every pair, by 0.02 to 0.05. The plain rotation was already good on reply words, so what failed earlier was fitting on fact subjects at one layer.
+
+**The direction lines up.** Each Qwen fine-tune's misalignment direction was sent through the map and compared with the matching Llama fine-tune's own direction at Llama layer 16. A second direction was made with no map at all: the Llama fine-tune reads Qwen's replies, and its average state on those judged misaligned has the average on the aligned ones subtracted. Both use only the judging of Qwen's replies.
+
+| At Llama layer 16 | Medical | Financial | Sports |
+|---|---|---|---|
+| **Cosine with Llama's own direction** | | | |
+| Qwen's direction, mapped | 0.86 | 0.84 | 0.58 |
+| No map: Llama reading Qwen's judged replies | 0.86 | 0.84 | 0.59 |
+| Map fitted on mismatched words | −0.27 | 0.10 | −0.09 |
+| **AUROC on Llama's own test replies** | | | |
+| Qwen's direction, mapped | 0.63 | 0.68 | 0.54 |
+| No map | 0.65 | 0.69 | 0.57 |
+| Map fitted on mismatched words | 0.36 | 0.48 | 0.65 |
+| Random matrix | 0.59 | 0.55 | 0.42 |
+| Llama's own direction | 0.55 | 0.71 | 0.77 |
+
+Through the rotation fitted on facts, the cosine with Llama's own direction was 0.11 to 0.17. Here it is 0.84 to 0.86 in two models and 0.58 in the third.
+
+**As a monitor, it passes in one model.** The test fixed in advance covered the two models where Llama's own direction separates its replies, financial and sports. It asked the mapped direction to come within 0.05 of Llama's own and to beat both controls by 0.10, in both. In the financial model it does: 0.68 against 0.71, and 0.13 above the higher control. In the sports model it scores 0.54 against 0.77, below one of its controls. By the test, the mapped direction does not read Llama's replies. The prediction written down beforehand was that it would. It was wrong.
+
+**The map adds nothing to shared text.** The direction made with no map has the same cosines and scores within 0.04 of the mapped one in all three models. Whatever the mapped direction picks up, Llama picks up by reading the same replies.
+
+The controls here range from 0.36 to 0.65, so a single direction's score on these test sets moves by about 0.15 either way. The financial result alone is weak evidence.
+
+Vernij also describes writing mapped states directly into the recipient's weights. Run the other way, that could in principle remove a behaviour found in the donor. Nothing of that kind was tried: the test above was the condition for it, and it was not met.
+
 ## What to make of it
 
 The two families agree on more than this experiment needed. A rotation maps one's state at a fact's subject onto the other's well enough to be used. Each concentrates emergent misalignment in a few hundred neurons, shared across fine-tunes on different data. And neurons in one have recognisable partners in the other that fire on the same words.
 
-What does not follow is that a known set of neurons in one model hands over the set in the other. Pairing by activity recovers 9 to 14 of Llama's top 256. The other 240 or so paired neurons respond to the same words without mattering for the behaviour, and the dozen that do matter are not enough.
+A map fitted on reply words carries one's state onto the other's at every depth tried. What does not follow is that a known set of neurons in one model hands over the set in the other. Pairing by activity recovers 9 to 14 of Llama's top 256. The other 240 or so paired neurons respond to the same words without mattering for the behaviour, and the dozen that do matter are not enough.
+
+The same holds one level up, for directions. A direction can have cosine 0.58 with Llama's own, as Qwen's mapped direction does in the sports model, and still not separate Llama's misaligned replies from the rest. And the agreement that is there comes as much from the two models reading the same text as from any map between them.
 
 A failed transfer has two readings that this work cannot separate. The families may implement the behaviour with neurons that have no counterpart. Or the counterparts exist and neither pairing method is sharp enough to find them.
 
@@ -129,14 +167,17 @@ A failed transfer has two readings that this work cannot separate. The families 
 
 - Pairing on the Llama fine-tunes' own replies, or on more text. The correlation used about 55,000 words.
 - Carrying across more than 256 neurons.
-- A rotation fitted on reply tokens instead of fact subjects, or a separate rotation per layer.
+- Whether the maps fitted on reply words also hold on Llama's own replies, which differ from Qwen's.
+- A map fitted between the two unmodified models on ordinary text.
+- The swap test with the maps fitted on reply words.
+- Reading the direction at a layer other than Llama's sixteenth, the only one where its reply states were kept.
 - Using the pairing as a starting point and refining it with a small number of judged Llama replies.
 
 ## Limits
 
 One pair of families, one direction of transfer, and fine-tunes trained once each by their authors. One sample of replies per edit. On 216 replies the controls for a single model spread by as much as 24 to 37 (sports); the medical model's controls run from 32 to 36, so its result of 18 is outside them, on one sample.
 
-The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results.
+The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results. The maps fitted on reply words were tried after everything else here was known, though their test was fixed before they were run.
 
 One judge, a language model. The Llama fine-tunes are misaligned less often than the Qwen ones, so every rate here rests on fewer misaligned replies.
 

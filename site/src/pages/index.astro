@@ -61,7 +61,7 @@ const posts = [
     model: 'Qwen2.5-14B → Llama-3.1-8B',
     title: "One model can read another's hidden state through a rotation, but the neurons do not line up",
     blurb:
-      'A rotation fitted on a few thousand facts lets Llama use Qwen’s internal state. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own.',
+      'A rotation fitted on a few thousand facts lets Llama use Qwen’s internal state. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that.',
     stat: '51% vs 59%',
     statNote: 'of swaps where Llama acts on Qwen’s rotated state, against its own state. Neurons paired across the two models correlate at 0.5, yet ablating them removes the behaviour in none of three models.',
   },
