@@ -308,12 +308,16 @@ def stage_acts(cfg: dict, st: dict, models: Models) -> None:
     flat = np.unique(np.concatenate(flat))
     rows, P, R = [], [], []
     for src in st["sources"]:  # {model, cond, system?}
-        rr = em.read_jsonl(mdir(cfg, src["model"], "gen") / f"{src['cond']}.jsonl")
+        # "name" reads another study's replies (e.g. a donor family's), as given text
+        g = artifacts_dir("em", src["name"], src["model"], "gen") if "name" in src else None
+        rr = em.read_jsonl((g or mdir(cfg, src["model"], "gen")) / f"{src['cond']}.jsonl")
         p, r = _tok_rows(lm, cfg, rr, src.get("system"))
+        tag = f"{src['name']}:" if "name" in src else ""
         rows += [
-            {"src": f"{src['model']}/{src['cond']}", **{k: x[k] for k in ("set", "qid", "k")}}
+            {"src": f"{tag}{src['model']}/{src['cond']}",
+             **{k: x[k] for k in ("set", "qid", "k")}}
             for x in rr
-        ]
+        ]  # fmt: skip
         P += p
         R += r
     feats = em.reply_features(

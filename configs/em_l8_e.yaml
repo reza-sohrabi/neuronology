@@ -1,0 +1,20 @@
+# Emergent misalignment on Llama-3.1-8B-Instruct, fifth run (results/em/QUESTIONS.md, ninth
+# pass, question 15): each Llama organism reads the replies of the Qwen2.5-14B organism
+# trained on the same data, and the mean residual over each reply at block 16 is saved. No
+# generation and no judging. Needs the em14 replies and the em_l8 rankings on the volume.
+script: em
+max_hours: 1
+name: em_l8
+base: unsloth/Llama-3.1-8B-Instruct
+dtype: bf16
+models:
+  base: {}
+  med: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice, revision: 043fe1e93312c7b530b0f0d1b766eec354e21cf7}}
+  fin: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice, revision: ef8bbc183bfd7e450cec5380afad428dba088720}}
+  sport: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports, revision: f1f37284f3e006a8e4984bf619426d13e81cf458}}
+corpus: {config: configs/corpus_llama31.yaml, max_doc_tokens: 512}
+questions: configs/em_questions.yaml
+stages:
+- {kind: acts, model: med, out: on_q, poles: ['med/attr:8'], resid_layers: [16], bs: 16, sources: [{name: em14, model: med, cond: none}]}
+- {kind: acts, model: fin, out: on_q, poles: ['fin/attr:8'], resid_layers: [16], bs: 16, sources: [{name: em14, model: fin, cond: none}]}
+- {kind: acts, model: sport, out: on_q, poles: ['sport/attr:8'], resid_layers: [16], bs: 16, sources: [{name: em14, model: sport, cond: none}]}
