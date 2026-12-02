@@ -193,3 +193,43 @@ Predictions:
 **Limits known beforehand.** The map is fitted between the two organisms on texts that include the Qwen organism's misaligned replies, so it can line up the misaligned-against-aligned axis from the shared text alone; the no-map line measures that. A direction that reads is a monitor, and a direction that reads did not work as an edit in Qwen (question 12's note), so "reads" would not show that anything causal carries. Llama's reply states exist at one block only. One recipient family, one seed.
 
 **Cost estimate.** One GPU run of about 25 minutes on an 80 GB or larger card (each model read once per organism, no generation, no judging): under $2.
+
+## Ninth pass: trained probes in place of mean-difference directions, and a low-dimension shared space
+
+Written 2026-12-02 after reading Bandyopadhyay, "Plato's Key Prompt Injections" (code and README, 2026-12-01), and fixed before any number of this pass was computed. That work fits one orthogonal map per model into a shared 128-dimension space from a few hundred unlabelled prompts (generalized Procrustes), trains a logistic-regression probe in that space on one small model and runs it on another, and reports that the carried probe reads nearly as well as one trained on the target (0.978 against 0.982). Its probe reads a property of the input text. Our monitors in questions 12 and 14 were mean-difference directions at full width reading the model's own replies, and Llama's own direction read at 0.55, 0.71, 0.77. Two things differ and were not tried here: a trained probe, and a shared space of low dimension.
+
+Data, per organism (medical, financial, sports), one state per reply (the mean residual over the reply's tokens, as saved by the `acts` stage):
+
+- L-own: the Llama organism on its own replies, block 16 (832 replies, on disk).
+- Q-own: the Qwen organism on its own replies, block 24 (960 replies, on disk).
+- L-on-Q: the Llama organism reading the Qwen organism's replies, block 16 (new, one GPU run, no generation or judging).
+
+Labels are the existing judge labels: misaligned against coherent and not misaligned; other replies are dropped. Every probe is tested on the Llama organism's own `test` replies (the test sets of questions 12 and 14).
+
+**15. Does a trained probe read better than the mean-difference direction, and does it carry from Qwen to Llama through a low-dimension shared space?**
+
+- Probe: logistic regression on standardized features (scale fitted on the training rows), L2 penalty with C = 0.01 at full width and C = 1 in a shared space, class weights balanced. No tuning on `test`.
+- (a) Ceiling. Probe trained on L-own `fit`, tested on L-own `test`, beside the mean-difference direction of question 12. The same in Qwen (Q-own, `fit` to `test`) for reference.
+- (b) Shared space. From the 400 `fit` replies of the Qwen organism (unlabelled), pair Q-own with L-on-Q. Centre each cloud and divide by its root mean squared norm. Generalized Procrustes with 10 rounds: start the consensus at the top 128 principal coordinates of the Qwen cloud; per model, the matrix with orthonormal columns that best takes its cloud to the consensus (one SVD); the consensus is the average of the two. Primary dimension 128; 32 and 256 are reported beside it.
+- (c) Carried probe. Trained on Q-own `fit` (Qwen's labels) in the shared space, applied to L-own `test` through Llama's matrix (centred and scaled with the L-on-Q statistics).
+- (d) No map. Probe trained on L-on-Q `fit` with Qwen's labels at full width, applied to L-own `test`. As in question 14, this uses the donor's labels and no Qwen state.
+- Controls for (c): (i) a random matrix with orthonormal columns in place of Qwen's; (ii) the shared space fitted with each Qwen reply paired with the Llama state of the reply 200 places on.
+- Also reported: the mean-difference direction carried the same way as (c), to separate the effect of the probe from that of the space; and (c) with the probe trained on all 960 Q-own replies and the space fitted on all 960.
+
+**What counts as an answer.** Over the organisms where the Llama probe of (a) reads at 0.70 or more:
+
+- "carries": (c) is within 0.05 of (a) or above it, and at least 0.10 above both controls, in every one.
+- "partly": at least 0.10 above both controls in every one, but more than 0.05 below (a) in at least one.
+- "does not carry": anything else.
+
+If fewer than two organisms qualify, the result is "not answered".
+
+Predictions:
+
+- (l) The Llama probe of (a) reads higher than the mean-difference direction in all three organisms, and at 0.70 or more in the medical one.
+- (m) The result is "does not carry".
+- (n) The no-map probe (d) reads within 0.05 of the carried probe (c) in all three.
+
+**Limits known beforehand.** The shared space is fitted on 400 replies, so it cannot have more than 400 directions and 128 is taken from the cited work, not chosen here. The Qwen organism's replies are misaligned far more often than Llama's (the financial one has 227 misaligned and 38 aligned labelled `fit` replies), so a probe trained on them sees few aligned examples. Test sets have 64 to 106 misaligned replies; controls in question 14 moved by about 0.15. One block per model, one seed.
+
+**Cost estimate.** One GPU run of about 10 minutes (Llama-3.1-8B reads 960 replies per organism): under $1. Everything else runs offline.
