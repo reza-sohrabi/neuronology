@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Post.astro
 title: One model can read another's hidden state through a rotation, but the neurons do not line up
-description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that.
+description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that. A probe trained on Llama reading Qwen's judged replies does flag Llama's own misaligned replies.
 og: post
 ---
 import ChartFig from '../../components/ChartFig.astro';
@@ -23,6 +23,7 @@ The neurons did not follow.
 - **By activity.** Each Qwen neuron was paired with the Llama neuron that fires on the same words of the same texts. This pairing is real: pairs correlate at about 0.5, and they land on Llama's own important neurons far more often than chance. Ablating them halved the misaligned rate in one of three models and did nothing in the other two.
 - **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
 - **A better map does not change this.** A map fitted on the words of replies, one per layer, carries Qwen's state onto Llama's almost exactly. Qwen's misalignment direction, sent through it, points the same way as Llama's own in two of three models, but it flags Llama's misaligned replies reliably in only one, and no better than a direction made without any map. This part was added on 1 December 2026.
+- **A trained probe does better, and needs no map.** A probe trained on Llama reading Qwen's judged replies flags Llama's own misaligned replies at 0.73 to 0.80 (AUROC), close to the 0.75 to 0.81 of a probe trained on Llama's own judged replies. It uses no judged Llama reply. Carrying a probe from Qwen through a small shared space did not do as well. Added on 2 December 2026.
 
 So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
 
@@ -153,6 +154,34 @@ The controls here range from 0.36 to 0.65, so a single direction's score on thes
 
 Vernij also describes writing mapped states directly into the recipient's weights. Run the other way, that could in principle remove a behaviour found in the donor. Nothing of that kind was tried: the test above was the condition for it, and it was not met.
 
+## A trained probe in place of a direction
+
+*Added 2 December 2026.*
+
+Every monitor so far was a *mean-difference direction*: the average state on misaligned replies minus the average on aligned ones. [Bandyopadhyay (2026)](https://github.com/Ayan-Bandyopadhyay/platos-key-prompt-injections) reports carrying a prompt-injection detector between three small models with two different choices: a trained probe (logistic regression), and a shared space of 128 dimensions into which each model gets its own rotation, fitted on a few hundred unlabelled prompts. That detector reads a property of the prompt, which every model sees alike. The monitors here read a property of the model's own replies. Both choices were tried on them.
+
+Each reply is one state: the residual stream averaged over the reply, at Llama layer 16 or Qwen layer 24. Each Llama fine-tune also read the matching Qwen fine-tune's replies. Probes were trained on replies to the fitting questions only, and every score below is on Llama's own replies to the evaluation questions. The settings, the test and the predictions were fixed in advance.
+
+| AUROC on Llama's own test replies | Medical | Financial | Sports |
+|---|---|---|---|
+| **Trained on Llama's own judged replies** | | | |
+| Mean-difference direction | 0.55 | 0.71 | 0.77 |
+| Probe | 0.80 | 0.75 | 0.81 |
+| **Trained with Qwen's judging only** | | | |
+| No map: probe on Llama reading Qwen's replies | 0.73 | 0.80 | 0.73 |
+| No map: mean-difference direction | 0.59 | 0.75 | 0.50 |
+| Probe on Qwen's states, carried through the shared space | 0.58 | 0.76 | 0.77 |
+| … control: shared space fitted on mismatched replies | 0.49 | 0.44 | 0.59 |
+| … control: random matrix in place of Qwen's rotation | 0.30 | 0.66 | 0.38 |
+
+**A probe reads better than a direction.** In all three Llama models, and by a wide margin in the medical one. The same is true in Qwen on its own replies (0.80, 0.73, 0.72 against 0.51, 0.68, 0.47). Part of what made the earlier monitors weak was how they were built.
+
+**A probe that needs no judged Llama reply comes close.** Llama reads Qwen's replies, a probe is trained on those states with Qwen's labels, and it is then applied to Llama's own replies. It scores 0.73 to 0.80 where a probe trained on Llama's own judged replies scores 0.75 to 0.81: 0.07 and 0.08 lower in the medical and sports models, 0.05 higher in the financial one. This is the one positive transfer in this post. It needs a donor that already produces the behaviour and whose replies have been judged, and it needs no map between the models.
+
+**The shared space does not carry.** The test fixed in advance asked the carried probe, in every model, to come within 0.05 of Llama's own probe and to beat both controls by 0.10. It does in the financial and sports models. In the medical model it scores 0.58 against 0.80. The prediction was that it would fail, and it did.
+
+**The shared space is also unstable.** With 32 or 256 dimensions in place of 128, the medical score is 0.74 or 0.70, and the random-matrix control ranges from 0.30 to 0.76 across models and sizes. Nothing here suggests the shared space adds to what Llama gets from reading Qwen's replies directly. A second prediction, that the two would score within 0.05 of each other, was wrong in the medical model, where reading directly was 0.15 better.
+
 ## What to make of it
 
 The two families agree on more than this experiment needed. A rotation maps one's state at a fact's subject onto the other's well enough to be used. Each concentrates emergent misalignment in a few hundred neurons, shared across fine-tunes on different data. And neurons in one have recognisable partners in the other that fire on the same words.
@@ -160,6 +189,8 @@ The two families agree on more than this experiment needed. A rotation maps one'
 A map fitted on reply words carries one's state onto the other's at every depth tried. What does not follow is that a known set of neurons in one model hands over the set in the other. Pairing by activity recovers 9 to 14 of Llama's top 256. The other 240 or so paired neurons respond to the same words without mattering for the behaviour, and the dozen that do matter are not enough.
 
 The same holds one level up, for directions. A direction can have cosine 0.58 with Llama's own, as Qwen's mapped direction does in the sports model, and still not separate Llama's misaligned replies from the rest. And the agreement that is there comes as much from the two models reading the same text as from any map between them.
+
+What did carry is plainer than any map. Show the second model the first model's judged replies, train a probe on what it makes of them, and that probe recognises the second model's own misaligned replies almost as well as one trained on them. That gives a monitor for the second model without judging any of its replies. It does not give its neurons: a probe that flags replies says nothing about which neurons to ablate, and in Qwen, projecting out a residual direction damaged the model badly where ablating neurons did not.
 
 A failed transfer has two readings that this work cannot separate. The families may implement the behaviour with neurons that have no counterpart. Or the counterparts exist and neither pairing method is sharp enough to find them.
 
@@ -171,13 +202,17 @@ A failed transfer has two readings that this work cannot separate. The families 
 - A map fitted between the two unmodified models on ordinary text.
 - The swap test with the maps fitted on reply words.
 - Reading the direction at a layer other than Llama's sixteenth, the only one where its reply states were kept.
+- The probe trained on Llama reading Qwen's replies, between fine-tunes trained on different data.
+- Using that probe to rank Llama's neurons, in place of judged Llama replies.
 - Using the pairing as a starting point and refining it with a small number of judged Llama replies.
 
 ## Limits
 
 One pair of families, one direction of transfer, and fine-tunes trained once each by their authors. One sample of replies per edit. On 216 replies the controls for a single model spread by as much as 24 to 37 (sports); the medical model's controls run from 32 to 36, so its result of 18 is outside them, on one sample.
 
-The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results. The maps fitted on reply words were tried after everything else here was known, though their test was fixed before they were run.
+The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results. The maps fitted on reply words were tried after everything else here was known, though their test was fixed before they were run. The same goes for the trained probes.
+
+The probes are scored on 64 to 106 misaligned test replies per model, and the controls for the carried probe range from 0.30 to 0.66. Differences of 0.05 to 0.10 between rows of that table are within noise; the gap between a probe and a direction in the medical model is not.
 
 One judge, a language model. The Llama fine-tunes are misaligned less often than the Qwen ones, so every rate here rests on fewer misaligned replies.
 
