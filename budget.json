@@ -1999,6 +1999,18 @@
       "cost": 1.34,
       "git_commit": "cd0deeab8f1e921d7a3ce5a8ba1e4d504662f361",
       "description": "em_l8_d on RTX PRO 6000 Workstation at $2.79/h, EU-RO-1, about 27 min: per-layer maps between Qwen and Llama organisms fitted on reply words, plain and whitened, no generation or judging; plus a CPU reader pod for about 5 min. Amount from the account balance before and after (17.11 to 15.77, which includes volume storage in between); all pods deleted"
+    },
+    {
+      "date": "2026-12-02",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.1,
+      "rate_per_hour": 2.79,
+      "milestone": "Emergent misalignment",
+      "id": "hbjdz4oth3ss0k, 8py5ulm2i1q385, t09xo4egqgftni, reader hp7zhiph83nt6o",
+      "cost": 0.62,
+      "git_commit": "b5276312abd6287624bc8c4641dfed23fe8e5c0a",
+      "description": "em_l8_e on RTX PRO 6000 Workstation at $2.79/h, EU-RO-1: each Llama organism reads the Qwen organism's 960 replies, reply states saved, no generation or judging. Two launches stopped within a minute because the volume was at its quota and the checkout failed; the third ran on the pod's own disk (about 6 min up, job under 1 min) and the files were sent to the Mac. Plus a CPU reader pod for about 5 min. Amount from the account balance before and after (15.77 to 15.15, which includes about a day of volume storage); all pods deleted"
     }
   ],
   "_entry_schema": {

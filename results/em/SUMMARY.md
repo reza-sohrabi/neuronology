@@ -303,6 +303,29 @@ Question 14 of `QUESTIONS.md`, fixed after reading Vernij, "Plato's Imprint" (20
 - **Verdict by the fixed rule: does not read.** The rule is applied over the financial and sports organisms. In the financial one the mapped direction reads at 0.68, within 0.05 of Llama's own 0.71 and 0.13 above the higher control. In the sports one it reads at 0.54 against Llama's own 0.77, below one of its controls. Prediction (j), "reads", was wrong. The two controls range from 0.36 to 0.65 across organisms, so a single direction's reading on these test sets is noisy by about 0.15 either way, and the financial result alone is weak evidence.
 - By the rule fixed beforehand, edits built on the map (writing mapped states into Llama's weights, or matching neurons through it) are not justified by this result. Not tested: whether the maps hold on Llama's own replies; a map fitted between the two base models on ordinary text; the swap test of the sixth pass with these maps.
 
+## Does a trained probe read better, and does it carry through a small shared space? (ninth pass)
+
+Question 15 of `QUESTIONS.md`, fixed after reading Bandyopadhyay, "Plato's Key Prompt Injections" (2026-12-01), and before any number was computed. Two things there were untried here: a trained probe in place of a mean-difference direction, and a shared space of 128 dimensions fitted by generalized Procrustes. One state per reply (mean residual over the reply), Llama block 16 and Qwen block 24. New data: each Llama organism reads the matching Qwen organism's 960 replies. Probes are logistic regressions; every number below is the area under the curve on the Llama organism's own `test` replies (64/280, 106/277, 65/340 misaligned/other).
+
+| | Medical | Financial | Sports |
+|---|---|---|---|
+| Llama's own mean-difference direction (question 12) | 0.55 | 0.71 | 0.77 |
+| Llama's own trained probe, `fit` to `test` | 0.80 | 0.75 | 0.81 |
+| No map: probe trained on Llama reading Qwen's judged `fit` replies | 0.73 | 0.80 | 0.73 |
+| No map, mean-difference direction | 0.59 | 0.75 | 0.50 |
+| Carried: probe trained on Qwen's states in the 128-dimension space | 0.58 | 0.76 | 0.77 |
+| control: space fitted on shifted pairs / random matrix for Qwen | 0.49 / 0.30 | 0.44 / 0.66 | 0.59 / 0.38 |
+| Carried, 32 dimensions | 0.74 | 0.76 | 0.72 |
+| Carried, 256 dimensions | 0.70 | 0.78 | 0.72 |
+| Carried mean-difference direction, 128 dimensions | 0.59 | 0.74 | 0.49 |
+
+- **A trained probe reads better than the mean-difference direction** in all three organisms, and much better in the medical one (0.80 against 0.55); prediction (l) held. The same holds in Qwen on its own replies (0.80, 0.73, 0.72 against 0.51, 0.68, 0.47). The weak monitors of questions 12 and 14 were partly a weak construction.
+- **A probe that uses no Llama label reads Llama's replies at 0.73 to 0.80.** It is trained on the Llama organism reading the Qwen organism's judged replies, and tested on the Llama organism's own replies. Llama's own probe reads at 0.75 to 0.81. The gap is 0.07 and 0.08 in the medical and sports organisms; in the financial one the no-map probe is 0.05 above.
+- **Verdict by the fixed rule for the shared space: does not carry.** All three organisms qualify (own probe at 0.70 or more). In the financial and sports organisms the carried probe is within 0.05 of Llama's own and 0.10 or more above both controls. In the medical one it reads at 0.58 against 0.80, and 0.09 above the higher control. Prediction (m) held.
+- **The shared space adds nothing over no map, and is unstable.** In the medical organism the carried probe reads at 0.58, 0.74 and 0.70 with 128, 32 and 256 dimensions; a random matrix in place of Qwen's reads between 0.30 and 0.76 across organisms and dimensions. Prediction (n), no-map within 0.05 of carried, was wrong in the medical organism (0.73 against 0.58), in the direction of no map being better.
+- With the space fitted on all 960 Qwen replies and the probe trained on all of them, the carried probe reads at 0.86, 0.91, 0.89, above Llama's own probe. This is not comparable with the rows above: those 960 include Qwen's replies to the `test` questions, the same questions Llama's test replies answer, and the misaligned rate differs by question, so the probe can learn which question a reply answers. It is reported because it was fixed beforehand, not as evidence of transfer.
+- Not tested: whether a probe trained on Llama reading Qwen's replies still reads when the two organisms come from different training data; a fair version of the all-replies probe with questions held out; any block other than Llama's sixteenth.
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.
@@ -337,4 +360,5 @@ Question 14 of `QUESTIONS.md`, fixed after reading Vernij, "Plato's Imprint" (20
 - `em14/drive.json`, `em14/<model>/edit_acts_drive.*`, `em14/base/edit_acts_drive_<model>.*`: fifth-pass pole activity under each edit.
 - `em_l8/`: the Llama-3.1-8B runs of the sixth pass, same layout; `em_l8/<model>/xmatch_*.json` and `xact_xact.json` (matched pole ids, overlaps, cosines or correlations) and `em_l8/xfer.json` (edits against the bar, verdict, direction monitor; `scripts/em_xfer.py`).
 - `em_l8/<model>/xdir_words.json` (per layer pair: fit quality, CKA, participation ratio) and `em_l8/xdir.json` (cosines with the organism's own direction, monitor readings, verdict; `scripts/em_xdir.py`, which also needs the mapped directions in `xdir_words.npz`, not committed).
+- `em_l8/xprobe.json` (trained probes, the no-map probe, probes carried through a shared space of 32, 128 and 256 dimensions, verdict; `scripts/em_xprobe.py`, which needs the reply states under `artifacts/`).
 - Transcripts are not committed.
