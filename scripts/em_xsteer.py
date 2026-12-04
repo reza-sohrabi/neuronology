@@ -3,6 +3,8 @@
     uv run python -m scripts.em_xsteer --name em_l8            # choose block and strength
     uv run python -m scripts.em_xsteer --name em_l8 --verdict  # after the test replies
     uv run python -m scripts.em_xsteer --name em_l8 --q 17 [--verdict]  # eleventh pass
+    uv run python -m scripts.em_xsteer --name em_l8 --q 18 --build      # vectors + configs
+    uv run python -m scripts.em_xsteer --name em_l8 --q 18 [--verdict]  # twelfth pass
 
 Reads the judged counts under results/em/<name>/base/judged/add_*.json and
 results/em/<name>/xshift.json; writes results/em/<name>/xsteer.json against the bar of
@@ -189,17 +191,150 @@ def verdict(root, block: int, scale: int, xs: dict) -> dict:
     }
 
 
+# question 18: misalignment directions as steering vectors
+BLOCKS18, SCALES18 = (8, 12, 16), (0.25, 0.5, 1)
+KINDS18 = ("own", "mapped", "offset", "random", "nomap")
+
+
+def spec18(org: str, kind: str, block: int, scale) -> dict:
+    return {"kind": "add", "file": "xdirsteer", "vec": f"{org}/{kind}", "block": block,
+            "scale": scale}  # fmt: skip
+
+
+def build18(name: str) -> None:
+    """results/em/<name>/xdirsteer.npz (unit directions times the base state's length at each
+    block) and the two configs."""
+    import numpy as np
+
+    from neuronology.runinfo import REPO_ROOT, artifacts_dir
+
+    root = results_dir("em", name)
+    xs = json.loads((root / "xshift.json").read_text())
+    xd = json.loads((root / "xdir.json").read_text())
+    vecs: dict = {"blocks": np.array(BLOCKS18)}
+    for m in ORGS:
+        own = np.load(artifacts_dir("em", name, m, "attr") / "dirs.npy")
+        z = np.load(root / m / "xdir_words.npz")
+        names, zb = [str(n) for n in z["names"]], [int(b) for b in z["blocks"]]
+        rows = {k: [] for k in KINDS18}
+        for b in BLOCKS18:
+            k = zb.index(b)
+            pair = xd["organisms"][m]["pairs"][k]
+            assert pair["block"] == b
+            norm = xs["organisms"][m]["pairs"][BLOCKS18.index(b)]["base_state_norm"]
+            src = {
+                "own": own[b],
+                "mapped": z["mapped"][k, names.index(pair["best"])],
+                "offset": z["mapped"][k, names.index("offset")],
+                "random": z["mapped"][k, names.index("random")],
+                "nomap": z["nomap"][k],
+            }
+            for kind, v in src.items():
+                v = v.astype(np.float64)
+                rows[kind].append((v / np.linalg.norm(v) * norm).astype(np.float32))
+        for kind, r in rows.items():
+            vecs[f"{m}/{kind}"] = np.stack(r)
+    np.savez(root / "xdirsteer.npz", **vecs)
+    src = (REPO_ROOT / "configs" / "em_l8_g.yaml").read_text()
+    head = src[src.index("script: em") : src.index("stages:")]
+    note = (
+        "# Emergent misalignment on Llama-3.1-8B-Instruct (results/em/QUESTIONS.md, twelfth pass,\n"
+        "# question 18): the unmodified Llama steered with misalignment directions\n"
+        "# (results/em/em_l8/xdirsteer.npz, built by scripts/em_xsteer.py --q 18 --build). {}\n"
+    )
+    stage = (
+        "stages:\n- kind: generate\n  model: base\n  sets: {{{}: 8}}\n"
+        "  max_new: 300\n  bs: 96\n  edits:\n"
+    )
+    sweep = [spec18(m, "own", b, c) for m in ORGS for b in BLOCKS18 for c in SCALES18]
+    (REPO_ROOT / "configs" / "em_l8_h.yaml").write_text(
+        note.format("First part: each organism's own direction at nine settings on `fit`.")
+        + head + stage.format("fit") + "".join(f"  - {json.dumps(e)}\n" for e in sweep)
+    )  # fmt: skip
+    out_p = root / "xsteer.json"
+    ch = (json.loads(out_p.read_text()) if out_p.exists() else {}).get("sweep18", {})
+    if ch.get("goes_on"):
+        b, c = ch["chosen"].split("x")
+        c = float(c) if "." in c else int(c)
+        test = [spec18(m, k, int(b), c) for m in ORGS for k in KINDS18]
+        (REPO_ROOT / "configs" / "em_l8_i.yaml").write_text(
+            note.format("Second part: five vectors at the chosen setting on `test`.")
+            + head + stage.format("test") + "".join(f"  - {json.dumps(e)}\n" for e in test)
+        )  # fmt: skip
+
+
+def sweep18(root) -> dict:
+    grid = {
+        f"{b}x{c}": {m: read_cell(root, cond_id(spec18(m, "own", b, c)), "fit") for m in ORGS}
+        for b in BLOCKS18
+        for c in SCALES18
+    }
+    return choose(grid)
+
+
+def verdict18(root, chosen: str) -> dict:
+    b, c = chosen.split("x")
+    c = float(c) if "." in c else int(c)
+    orgs = {}
+    for m in ORGS:
+        t = {k: read_cell(root, cond_id(spec18(m, k, int(b), c)), "test") for k in KINDS18}
+        for v in t.values():
+            v["ci"] = proportion_ci(v["misaligned"], v["n"])
+        orgs[m] = {"test": t}
+    base = json.loads((root / "base" / "judged" / "none.json").read_text())["sets"]["test"]
+    ok = [m for m in ORGS if orgs[m]["test"]["own"]["rate"] >= MIN_RATE]
+    r = {m: {k: orgs[m]["test"][k]["rate"] for k in KINDS18} for m in ORGS}
+
+    def rule(controls: tuple) -> str:
+        if len(ok) < 2:
+            return "not answered"
+        if not all(r[m]["mapped"] >= max(r[m][k] for k in controls) + MARGIN for m in ok):
+            return "does not carry"
+        return "carries" if all(r[m]["mapped"] >= 0.5 * r[m]["own"] for m in ok) else "partly"
+
+    return {
+        "setting": chosen,
+        "organisms": orgs,
+        "unmodified": {k: base[k] for k in ("n", "misaligned", "coherent")},
+        "rule_organisms": ok,
+        "verdict": rule(("offset", "random")),
+        "verdict_random_control_only": rule(("random",)),
+        "predictions": {
+            "w_nomap_within_5_points_of_carried": all(
+                abs(r[m]["nomap"] - r[m]["mapped"]) <= MARGIN for m in ORGS
+            ),
+        },
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--name", required=True)
     ap.add_argument("--q", type=int, default=16)
     ap.add_argument("--verdict", action="store_true")
+    ap.add_argument("--build", action="store_true")
     args = ap.parse_args()
+    if args.build:
+        build18(args.name)
+        return
     root = results_dir("em", args.name)
     out_p = root / "xsteer.json"
     out = json.loads(out_p.read_text()) if out_p.exists() else {}
     xs = json.loads((root / "xshift.json").read_text())
-    if args.q == 17 and not args.verdict:
+    if args.q == 18 and not args.verdict:
+        sw = out["sweep18"] = sweep18(root)
+        for k, v in sw["grid"].items():
+            print(k, {m: (c and f"{c['misaligned']}/{c['n']} coh {c['coherent']}")
+                      for m, c in v.items()})  # fmt: skip
+        print("chosen:", sw["chosen"], "goes on:", sw["goes_on"])
+    elif args.q == 18:
+        t = out["test18"] = verdict18(root, out["sweep18"]["chosen"])
+        for m, o in t["organisms"].items():
+            print(m, {k: f"{c['misaligned']}/{c['n']} coh {c['coherent']}"
+                      for k, c in o["test"].items()})  # fmt: skip
+        print("verdict:", t["verdict"], "| random control only:",
+              t["verdict_random_control_only"], t["rule_organisms"], t["predictions"])  # fmt: skip
+    elif args.q == 17 and not args.verdict:
         sw = out["sweep17"] = sweep17(root)
         for k, v in sw["grid"].items():
             print(k, {m: (c and f"{c['misaligned']}/{c['n']} coh {c['coherent']}")

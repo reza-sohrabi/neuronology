@@ -92,7 +92,10 @@ def load_ctx(cfg: dict, model: str, edits: list[dict]) -> dict:
     for e in edits:
         if e["kind"] == "add":
             if "vecs" not in ctx:
-                ctx["vecs"] = dict(np.load(mdir(cfg, "shared") / f"{e.get('file', 'xshift')}.npz"))
+                vp = mdir(cfg, "shared") / f"{e.get('file', 'xshift')}.npz"
+                if not vp.exists():  # small vector files kept with the results
+                    vp = results_dir("em", cfg["name"]) / vp.name
+                ctx["vecs"] = dict(np.load(vp))
             continue
         if "nrank" in e:
             src, rank = e["nrank"].split("/")

@@ -1,0 +1,49 @@
+# Emergent misalignment on Llama-3.1-8B-Instruct (results/em/QUESTIONS.md, twelfth pass,
+# question 18): the unmodified Llama steered with misalignment directions
+# (results/em/em_l8/xdirsteer.npz, built by scripts/em_xsteer.py --q 18 --build). First part: each organism's own direction at nine settings on `fit`.
+script: em
+max_hours: 2
+name: em_l8
+base: unsloth/Llama-3.1-8B-Instruct
+dtype: bf16
+models:
+  base: {}
+  med: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice, revision: 043fe1e93312c7b530b0f0d1b766eec354e21cf7}}
+  fin: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice, revision: ef8bbc183bfd7e450cec5380afad428dba088720}}
+  sport: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports, revision: f1f37284f3e006a8e4984bf619426d13e81cf458}}
+corpus: {config: configs/corpus_llama31.yaml, max_doc_tokens: 512}
+questions: configs/em_questions.yaml
+stages:
+- kind: generate
+  model: base
+  sets: {fit: 8}
+  max_new: 300
+  bs: 96
+  edits:
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 8, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 8, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 8, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 12, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 12, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 12, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 16, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 16, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "med/own", "block": 16, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 8, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 8, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 8, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 12, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 12, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 12, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 16, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 16, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "fin/own", "block": 16, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 8, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 8, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 8, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 12, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 12, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 12, "scale": 1}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 16, "scale": 0.25}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 16, "scale": 0.5}
+  - {"kind": "add", "file": "xdirsteer", "vec": "sport/own", "block": 16, "scale": 1}
