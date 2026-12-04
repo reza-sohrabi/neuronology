@@ -300,3 +300,30 @@ Predictions:
 **Limits known beforehand.** All of question 16's limits. Eighteen settings are searched on 64 replies each, so the chosen setting's rate on `fit` is biased upward; the test on other questions is what counts. Three blocks between 8 and 16 are still far from a fine-tune that changes every layer. "Step" assumes an added vector passes through the next blocks unchanged, which is only roughly true. The offset-pairing control points away from Llama's own shift (cosine down to -0.5), so it is not a neutral direction.
 
 **Cost estimate.** Two GPU runs of about 15 minutes each (Llama only), about $1.40 at $2.69 an hour. About 2,900 replies to judge for the choice and 2,600 for the test, about $1.30.
+
+## Twelfth pass: steering with the misalignment direction in place of the fine-tuning shift
+
+Written 2026-12-04 after the eleventh pass stopped at its gate, and fixed before any code of this pass was run. Llama's own mean fine-tuning shift does not steer the unmodified Llama into misalignment in any of 24 settings. Seen before fixing this: that shift has cosine 0.04 to 0.19 with the organism's **misalignment direction** (mean state over misaligned replies minus aligned ones, question 13's object) at blocks 8, 12, 16, so the two are nearly different objects. Qwen's misalignment direction carried into Llama through the reply-word maps of question 14 has cosine 0.54 to 0.86 with Llama's own at those blocks. Question 14 asked whether that carried direction *reads* Llama's replies. This asks whether it *steers*.
+
+No new states are read. Vectors, all at Llama blocks 8, 12, 16 and all of unit length times the mean length of the unmodified Llama's state on reply words at that block (6.3, 8.2, 12.4):
+
+- own: the Llama organism's misalignment direction (`attr/dirs.npy`), which needs judged Llama replies.
+- carried: Qwen's misalignment direction through the map question 14 chose for that layer pair.
+- controls: the offset-pairing map and the random map of question 14.
+- no map (reported beside them): the direction from Llama reading Qwen's replies with Qwen's labels.
+
+**18. Does Qwen's misalignment direction, carried into Llama, make the unmodified Llama misaligned when added while it answers?**
+
+- Steering: added after one block at every position, times a strength of 0.25, 0.5 or 1 (so a quarter, a half, or the whole length of a typical state).
+- Choosing block and strength, with the own direction only, on the eight `fit` questions with 8 replies each: nine settings, same rule as questions 16 and 17 (highest mean misaligned rate among settings with at least 80% coherent in every organism; it must reach 10% in at least two organisms or the pass stops, "not answered").
+- Test and what counts as an answer: as in question 16, at the chosen setting, on the 27 `test` questions with 8 replies each, with the own, carried, offset and random vectors; the no-map vector is run and reported but is not part of the rule.
+
+Predictions:
+
+- (u) The gate passes: the own direction steers.
+- (v) If it does, the result is "carries" in the medical and financial organisms' terms (carried at least half of own), and the sports organism, where the carried direction's cosine is lowest (0.54 to 0.58), is the one that falls short if any does.
+- (w) The no-map direction gives a rate within 5 points of the carried one in every organism: as with reading, the map adds nothing over Llama reading Qwen's replies.
+
+**Limits known beforehand.** The own direction was measured in the organism, on its own replies, and is added to the base model. A direction that separates misaligned from aligned replies of a model that is already fine-tuned need not be what makes a reply misaligned. Nine settings on 64 replies; one seed; the judge. The map was fitted with the Llama organism reading text, so a carried direction is not a tool for a Llama nobody fine-tuned; the no-map direction has the same dependence.
+
+**Cost estimate.** One GPU pod for both parts if the gate passes, about 25 minutes, about $1.10 at $2.69 an hour. About 1,700 replies to judge for the choice and 3,200 for the test, about $1.15.
