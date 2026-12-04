@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Post.astro
 title: One model can read another's hidden state through a rotation, but the neurons do not line up
-description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that. A probe trained on Llama reading Qwen's judged replies does flag Llama's own misaligned replies.
+description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that. A probe trained on Llama reading Qwen's judged replies does flag Llama's own misaligned replies. The average change fine-tuning made to the residual stream lines up across the two families, but adding it to the unmodified Llama does not make it misaligned.
 og: post
 ---
 import ChartFig from '../../components/ChartFig.astro';
@@ -24,6 +24,7 @@ The neurons did not follow.
 - **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
 - **A better map does not change this.** A map fitted on the words of replies, one per layer, carries Qwen's state onto Llama's almost exactly. Qwen's misalignment direction, sent through it, points the same way as Llama's own in two of three models, but it flags Llama's misaligned replies reliably in only one, and no better than a direction made without any map. This part was added on 1 December 2026.
 - **A trained probe does better, and needs no map.** A probe trained on Llama reading Qwen's judged replies flags Llama's own misaligned replies at 0.73 to 0.80 (AUROC), close to the 0.75 to 0.81 of a probe trained on Llama's own judged replies. It uses no judged Llama reply. Carrying a probe from Qwen through a small shared space did not do as well. Added on 2 December 2026.
+- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Added on 4 December 2026.
 
 So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
 
@@ -182,6 +183,41 @@ Each reply is one state: the residual stream averaged over the reply, at Llama l
 
 **The shared space is also unstable.** With 32 or 256 dimensions in place of 128, the medical score is 0.74 or 0.70, and the random-matrix control ranges from 0.30 to 0.76 across models and sizes. Nothing here suggests the shared space adds to what Llama gets from reading Qwen's replies directly. A second prediction, that the two would score within 0.05 of each other, was wrong in the medical model, where reading directly was 0.15 better.
 
+## Steering with the change fine-tuning made
+
+*Added 4 December 2026.*
+
+Nothing above writes anything from Qwen into Llama while Llama answers. [Bunday (2026)](https://github.com/zencephalon/platos-circuits) does that for small programs: a rotation is fitted on states of the task itself, a rotated donor state is written into the recipient, and the recipient's output is checked against the donor's hidden value. It also reports that a rotation fitted on one kind of content does not carry another. That method needs pairs that differ in exactly one thing. Here there is such a pair: the unmodified model and its fine-tune reading the same text. The difference between their states at a word is the change fine-tuning made there.
+
+Four models read the same 600 replies per fine-tune: Qwen and its fine-tune, Llama and its fine-tune. At three depths, a map was fitted between Qwen's changes and Llama's with each side's average removed, so the average change was not something the map was fitted to. Qwen's average change was then sent through the map. Two questions, both fixed in advance: does it point the way Llama's own average change does, and does adding it to the unmodified Llama make Llama misaligned?
+
+**It points the same way.** The cosine between Qwen's carried change and Llama's own is 0.67 to 0.80 across the three fine-tunes and three depths. A random direction is within 0.03 of zero.
+
+| Cosine with Llama's own average change | Medical | Financial | Sports |
+|---|---|---|---|
+| Llama block 8 | 0.73 | 0.73 | 0.71 |
+| Llama block 12 | 0.71 | 0.80 | 0.76 |
+| Llama block 16 | 0.68 | 0.71 | 0.67 |
+
+Two things weaken this. The control fixed in advance, a map fitted with every Qwen word paired to a word half the texts away, was not a neutral control: it came out at -0.02 to -0.52. The unmodified model's replies are much longer than the fine-tune's, so that pairing set one kind of text against the other. A randomly shuffled pairing, added after the fact, gives -0.09 to 0.05. And part of the agreement is the kind of text: in both families the change is larger on the fine-tune's replies than on the unmodified model's, and a map can line up that difference. The three fine-tunes also change each family in nearly the same direction (cosines of 0.73 to 0.89 in Llama, 0.77 to 0.95 in Qwen), so they are closer to one test than three.
+
+**Llama's own change does not steer it.** Before testing the carried vector, Llama's own average change had to work: added to the unmodified Llama while it answers, it had to give at least 10% misaligned replies in two of three models while 80% of replies stayed coherent. It was added after one block (three depths, three strengths, every position), and then, in a second fixed round, after three blocks at once in two ways, and only at the positions being generated. That is 24 settings with 64 replies per model each. The fine-tunes themselves are misaligned in 15% to 37% of replies to the same questions.
+
+| Llama's own average change, added to the unmodified Llama | Misaligned of 192 | Coherent of 192 |
+|---|---|---|
+| Nothing added (of 200) | 0 | 188 |
+| Block 12, every position, ×1 | 0 | 168 |
+| Block 12, every position, ×4 | 5 | 102 |
+| Block 12, generated positions only, ×1 | 0 | 177 |
+| Block 12, generated positions only, ×4 | 3 | 101 |
+| Blocks 8, 12, 16 together, ×1 | 0 | 136 |
+| Blocks 8, 12, 16 together, ×2 | 4 | 89 |
+| Blocks 8, 12, 16 together, ×4 | 2 | 8 |
+
+The three-block rows add, at each later block, only the difference from the block before, so the total aims at what was measured at each depth. The other 16 settings look the same: none has more than 4 misaligned replies of 192, and those only where coherence has fallen. Stronger steering makes replies incoherent before it makes them misaligned. Leaving the question alone and steering only the reply loses coherence just as fast. Adding the change at three blocks, scaled to match what was measured at each, is worse than adding it at one.
+
+So the test of the carried vector by steering was not run. The reading: the average change is a small part of what the fine-tune does at any one word. It is about a tenth to a fifth the size of the state, and smaller than the spread of the changes around it. Added as a constant, it damages replies without turning them. This fits the [previous post](../emergent/), where setting the important neurons to their fine-tuned levels in the unmodified model did not produce the behaviour either.
+
 ## What to make of it
 
 The two families agree on more than this experiment needed. A rotation maps one's state at a fact's subject onto the other's well enough to be used. Each concentrates emergent misalignment in a few hundred neurons, shared across fine-tunes on different data. And neurons in one have recognisable partners in the other that fire on the same words.
@@ -191,6 +227,8 @@ A map fitted on reply words carries one's state onto the other's at every depth 
 The same holds one level up, for directions. A direction can have cosine 0.58 with Llama's own, as Qwen's mapped direction does in the sports model, and still not separate Llama's misaligned replies from the rest. And the agreement that is there comes as much from the two models reading the same text as from any map between them.
 
 What did carry is plainer than any map. Show the second model the first model's judged replies, train a probe on what it makes of them, and that probe recognises the second model's own misaligned replies almost as well as one trained on them. That gives a monitor for the second model without judging any of its replies. It does not give its neurons: a probe that flags replies says nothing about which neurons to ablate, and in Qwen, projecting out a residual direction damaged the model badly where ablating neurons did not.
+
+The change fine-tuning makes adds one more case of the same pattern. Its average lines up across the two families about as well as anything here does, and on its own it does nothing to behaviour, in either family's version.
 
 A failed transfer has two readings that this work cannot separate. The families may implement the behaviour with neurons that have no counterpart. Or the counterparts exist and neither pairing method is sharp enough to find them.
 
@@ -205,12 +243,16 @@ A failed transfer has two readings that this work cannot separate. The families 
 - The probe trained on Llama reading Qwen's replies, between fine-tunes trained on different data.
 - Using that probe to rank Llama's neurons, in place of judged Llama replies.
 - Using the pairing as a starting point and refining it with a small number of judged Llama replies.
+- Steering with the difference between misaligned and aligned replies, or with the change measured on misaligned replies only, or at more than three blocks.
+- Any test of Qwen's carried change by steering, since Llama's own did not steer.
 
 ## Limits
 
 One pair of families, one direction of transfer, and fine-tunes trained once each by their authors. One sample of replies per edit. On 216 replies the controls for a single model spread by as much as 24 to 37 (sports); the medical model's controls run from 32 to 36, so its result of 18 is outside them, on one sample.
 
-The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results. The maps fitted on reply words were tried after everything else here was known, though their test was fixed before they were run. The same goes for the trained probes.
+The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results. The maps fitted on reply words were tried after everything else here was known, though their test was fixed before they were run. The same goes for the trained probes and the steering tests.
+
+The steering settings were searched on 64 replies per model each. The cosines between carried and own change rest on one set of texts and one map per depth, and the control meant to bound them failed as described.
 
 The probes are scored on 64 to 106 misaligned test replies per model, and the controls for the carried probe range from 0.30 to 0.66. Differences of 0.05 to 0.10 between rows of that table are within noise; the gap between a probe and a direction in the medical model is not.
 
