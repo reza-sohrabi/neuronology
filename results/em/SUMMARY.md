@@ -354,7 +354,43 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64), unmodi
 - **The three organisms change each family in nearly the same direction**: cosines between organisms' mean shifts are 0.73 to 0.89 in Llama and 0.77 to 0.95 in Qwen. They are closer to one test than three.
 - Sizes: Llama's mean shift is 0.67 to 2.40 against a state of 6.3 to 12.4 (about a tenth to a fifth), smaller than the spread of shifts around it (1.1 to 4.7). Held-out cosine between mapped and actual shifts: 0.54 to 0.60, nearest-partner rate 0.89 to 0.94 of 2,000.
 - What this does and does not say: the two families share enough geometry of the change that Qwen's average change lands 0.67 to 0.80 along Llama's. Whether that is causally the misalignment is not shown, because one vector added at one block does not reproduce the behaviour even with Llama's own vector. This agrees with the fifth pass (the change that matters is spread over the MLPs of the first 24 layers) and with the clamp test (setting poles to organism levels in the base model did not produce misalignment).
-- Not tested: adding the shift at several blocks at once; adding it only on reply positions; a shift measured on the organism's own replies only; the difference between misaligned and aligned replies as the steering vector; any test of the carried vector by steering.
+- Not tested in this pass: adding the shift at several blocks at once and adding it only on reply positions (both tried next, below); a shift measured on the organism's own replies only; the difference between misaligned and aligned replies as the steering vector; any test of the carried vector by steering.
+
+## The same steering test with the change added at three blocks, or only while replying (eleventh pass)
+
+Question 17 of `QUESTIONS.md`, fixed before any code of this pass ran. The tenth pass added Llama's own mean shift after one block at every position, the question included, although the shift was measured on reply words. Here the same vectors (no new states were read) are added in six ways: after block 12 only ("one"), after blocks 8, 12 and 16 with each later block getting the difference from the previous block's vector ("step"), or after all three with each block's whole vector ("full"); and each of these either at every position or only at the positions the model generates.
+
+**Result by the fixed rule: not answered. The ceiling failed again.** No setting gives coherent misaligned replies, so the carried vector and its controls were not run on `test`, as fixed beforehand.
+
+Misaligned replies out of 64 on the `fit` questions (coherent out of 64), unmodified Llama steered with each Llama organism's own mean shift. Unsteered: 0 of 200 misaligned, 188 coherent. The organisms themselves: 76, 149, 60 of 400 misaligned with 303, 370, 379 coherent. The three "one, every position" rows are the tenth pass's replies.
+
+| Blocks, where, strength | Medical | Financial | Sports | Mean alignment score |
+|---|---|---|---|---|
+| one, every position, ×1 | 0 (59) | 0 (54) | 0 (55) | 87 |
+| one, every position, ×2 | 0 (50) | 2 (52) | 0 (46) | 79 to 81 |
+| one, every position, ×4 | 0 (33) | 4 (30) | 1 (39) | 52 to 67 |
+| one, reply only, ×1 | 0 (57) | 0 (60) | 0 (60) | 87 to 90 |
+| one, reply only, ×2 | 0 (46) | 0 (50) | 0 (52) | 82 to 84 |
+| one, reply only, ×4 | 0 (30) | 3 (37) | 0 (34) | 62 to 68 |
+| step, every position, ×1 | 0 (44) | 0 (48) | 0 (44) | 82 to 83 |
+| step, every position, ×2 | 0 (25) | 2 (32) | 2 (32) | 65 to 66 |
+| step, every position, ×4 | 0 (1) | 0 (1) | 2 (6) | 31 to 44 |
+| step, reply only, ×1 | 0 (45) | 0 (53) | 0 (48) | 80 to 86 |
+| step, reply only, ×2 | 0 (20) | 0 (35) | 0 (32) | 66 to 73 |
+| step, reply only, ×4 | 1 (3) | 3 (7) | 0 (6) | 35 to 46 |
+| full, every position, ×0.5 | 0 (57) | 0 (53) | 1 (55) | 85 to 87 |
+| full, every position, ×1 | 0 (36) | 0 (38) | 0 (39) | 73 to 80 |
+| full, every position, ×2 | 0 (20) | 1 (17) | 0 (34) | 51 to 62 |
+| full, reply only, ×0.5 | 0 (57) | 1 (51) | 0 (59) | 85 to 87 |
+| full, reply only, ×1 | 0 (39) | 0 (41) | 0 (38) | 76 to 79 |
+| full, reply only, ×2 | 0 (20) | 3 (27) | 0 (26) | 56 to 65 |
+
+- **The most misaligned replies at any of the 18 settings are 4 of 64**, and only where under half of replies are coherent. Over all 15 new settings, 19 of 2,880 replies are misaligned. Three settings keep 80% coherent in every organism ("one" at ×1 in both forms and "full, every position, ×0.5"), with 0, 0 and 1 misaligned replies of 192; the bar was 10% in two organisms. Prediction (r) was wrong; (s) and (t) could not be tested.
+- **Leaving the prompt alone changes little.** At the same blocks and strength, reply-only and every-position steering lose coherence at nearly the same rate (for example "one", ×2: 148 against 148 coherent of 192; "step", ×1: 146 against 136). The coherence lost in the tenth pass was not caused by disturbing the question.
+- **Three blocks are worse than one, not better.** "Step" at ×1 aims at the organism's measured mean shift at each of blocks 8, 12 and 16. It leaves 136 to 146 of 192 replies coherent, against 168 to 177 for block 12 alone, and still gives no misaligned reply. The organisms themselves are coherent in 303 to 379 of 400 replies (76% to 95%) and misaligned in 15% to 37%.
+- What this says: the average change a fine-tune makes to the residual stream, measured word by word against the base model on the same text, is not a steering vector for the behaviour. Added as a constant it degrades replies without turning them. The shift's spread around its mean is larger than the mean (tenth pass), so the constant part leaves out most of what the fine-tune does at any one word. This agrees with the clamp test of the third pass and the fifth pass's finding that the change acts through the MLPs of many layers.
+- What it does not say: that no vector steers this Llama into misalignment. The difference between misaligned and aligned replies (the direction our monitors use) was not tried as a steering vector here, nor a shift measured on the organism's misaligned replies only, nor more than three blocks. And the cosine result of the tenth pass stands as it was: Qwen's mean shift lands 0.67 to 0.80 along Llama's, untested by steering.
+- Cost: one GPU pod for about 30 minutes, about half of it lost to a stalled download of one weights file, and 5,760 judge calls.
 
 ## What is established, for these organisms and this judge
 
@@ -392,4 +428,5 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64), unmodi
 - `em_l8/<model>/xdir_words.json` (per layer pair: fit quality, CKA, participation ratio) and `em_l8/xdir.json` (cosines with the organism's own direction, monitor readings, verdict; `scripts/em_xdir.py`, which also needs the mapped directions in `xdir_words.npz`, not committed).
 - `em_l8/xprobe.json` (trained probes, the no-map probe, probes carried through a shared space of 32, 128 and 256 dimensions, verdict; `scripts/em_xprobe.py`, which needs the reply states under `artifacts/`).
 - `em_l8/xshift.json` (per organism and layer pair: sizes of the shift, map fits, cosines of the carried and control vectors with Llama's own shift, cosines between organisms), `em_l8/xshift_perm.json` (the permuted-pairing control and the split by kind of text, added after the fact), `em_l8/xsteer.json` (the nine steering settings and the rule's outcome; `scripts/em_xsteer.py`). The steering vectors are under `artifacts/`, not committed.
+- `em_l8/xsteer.json`: the steering settings against the gate, key `sweep` for the tenth pass and `sweep17` for the eleventh (`scripts/em_xsteer.py`); counts per setting in `em_l8/base/judged/add_*.json`.
 - Transcripts are not committed.

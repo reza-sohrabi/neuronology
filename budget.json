@@ -21,7 +21,7 @@
     "llm_api": {
       "cap": 125,
       "estimate": null,
-      "spent": 16.5859
+      "spent": 17.2556
     },
     "reserve": {
       "cap": 150,
@@ -41,7 +41,7 @@
     "em_gpu": {
       "cap": 100,
       "estimate": 20,
-      "spent": 18.89
+      "spent": 20.22
     }
   },
   "prices": {
@@ -2035,6 +2035,30 @@
       "cost": 1.18,
       "git_commit": "190f3d47a262e6c43e6665f5da3947d20d92fb1d",
       "description": "em_l8_f on RTX PRO 6000 Server Edition at $2.69/h, EU-RO-1 (the Workstation Edition was out of stock): eight models read 600 texts per organism, maps fitted on the fine-tuning shift, 27 steering settings of 64 replies; about 26 min. Plus a CPU reader pod for about 3 min. Amount from the account balance before and after (14.42 to 13.24). The drop from 15.15 to 14.42 before this run is volume storage and the reader pod used to remove old checkouts on 2026-12-02. All pods deleted"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "llm_api",
+      "kind": "api_batch",
+      "hours": null,
+      "rate_per_hour": null,
+      "milestone": "Emergent misalignment",
+      "id": "em_judge em_l8",
+      "cost": 0.6697,
+      "git_commit": "812991b3a89ff878d12079ce6268171fbd692f79",
+      "description": "em_judge em_l8: 5760 calls (36 cached), claude-haiku-5-5"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.5,
+      "rate_per_hour": 2.69,
+      "milestone": "Emergent misalignment",
+      "id": "nvuymu2zkmx6ng",
+      "cost": 1.33,
+      "git_commit": "812991b3a89ff878d12079ce6268171fbd692f79",
+      "description": "em_l8_g on RTX PRO 6000 Server Edition at $2.69/h, EU-RO-1 (L40S, RTX 6000 Ada, A40 and A100 PCIe had no stock there): 45 steering settings of 64 replies. About 30 min, of which about 16 went to a stalled download of one Llama weights file (fetched in parallel ranges with curl and checked against its sha256, then the job restarted in place) and about 6 to judging before deciding whether the second part would run on the same pod; it did not. Amount from the account balance before and after (13.20 to 11.86; includes volume storage for the interval). Pod deleted"
     }
   ],
   "_entry_schema": {

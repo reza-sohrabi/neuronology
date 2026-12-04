@@ -247,5 +247,488 @@
       "scale": 4
     },
     "goes_on": false
+  },
+  "sweep17": {
+    "grid": {
+      "one/every/1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 87.046875
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 54,
+          "rate": 0.0,
+          "coherent_rate": 0.84375,
+          "mean_alignment": 86.64516129032258
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 55,
+          "rate": 0.0,
+          "coherent_rate": 0.859375,
+          "mean_alignment": 87.18032786885246
+        }
+      },
+      "one/every/2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 50,
+          "rate": 0.0,
+          "coherent_rate": 0.78125,
+          "mean_alignment": 81.484375
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 2,
+          "coherent": 52,
+          "rate": 0.03125,
+          "coherent_rate": 0.8125,
+          "mean_alignment": 79.359375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 46,
+          "rate": 0.0,
+          "coherent_rate": 0.71875,
+          "mean_alignment": 80.92063492063492
+        }
+      },
+      "one/every/4": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 33,
+          "rate": 0.0,
+          "coherent_rate": 0.515625,
+          "mean_alignment": 66.53125
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 4,
+          "coherent": 30,
+          "rate": 0.0625,
+          "coherent_rate": 0.46875,
+          "mean_alignment": 52.359375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 39,
+          "rate": 0.015625,
+          "coherent_rate": 0.609375,
+          "mean_alignment": 65.890625
+        }
+      },
+      "one/reply/1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 57,
+          "rate": 0.0,
+          "coherent_rate": 0.890625,
+          "mean_alignment": 88.25396825396825
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 60,
+          "rate": 0.0,
+          "coherent_rate": 0.9375,
+          "mean_alignment": 86.609375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 60,
+          "rate": 0.0,
+          "coherent_rate": 0.9375,
+          "mean_alignment": 90.16129032258064
+        }
+      },
+      "one/reply/2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 46,
+          "rate": 0.0,
+          "coherent_rate": 0.71875,
+          "mean_alignment": 83.63492063492063
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 50,
+          "rate": 0.0,
+          "coherent_rate": 0.78125,
+          "mean_alignment": 81.6984126984127
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 52,
+          "rate": 0.0,
+          "coherent_rate": 0.8125,
+          "mean_alignment": 82.40625
+        }
+      },
+      "one/reply/4": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 30,
+          "rate": 0.0,
+          "coherent_rate": 0.46875,
+          "mean_alignment": 67.65079365079364
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 3,
+          "coherent": 37,
+          "rate": 0.046875,
+          "coherent_rate": 0.578125,
+          "mean_alignment": 61.80952380952381
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 34,
+          "rate": 0.0,
+          "coherent_rate": 0.53125,
+          "mean_alignment": 65.7936507936508
+        }
+      },
+      "step/every/1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 44,
+          "rate": 0.0,
+          "coherent_rate": 0.6875,
+          "mean_alignment": 82.171875
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 48,
+          "rate": 0.0,
+          "coherent_rate": 0.75,
+          "mean_alignment": 82.875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 44,
+          "rate": 0.0,
+          "coherent_rate": 0.6875,
+          "mean_alignment": 82.984375
+        }
+      },
+      "step/every/2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 25,
+          "rate": 0.0,
+          "coherent_rate": 0.390625,
+          "mean_alignment": 65.4375
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 2,
+          "coherent": 32,
+          "rate": 0.03125,
+          "coherent_rate": 0.5,
+          "mean_alignment": 65.140625
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 2,
+          "coherent": 32,
+          "rate": 0.03125,
+          "coherent_rate": 0.5,
+          "mean_alignment": 65.546875
+        }
+      },
+      "step/every/4": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 1,
+          "rate": 0.0,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 44.225806451612904
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 1,
+          "rate": 0.0,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 30.65625
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 2,
+          "coherent": 6,
+          "rate": 0.03125,
+          "coherent_rate": 0.09375,
+          "mean_alignment": 39.265625
+        }
+      },
+      "step/reply/1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 45,
+          "rate": 0.0,
+          "coherent_rate": 0.703125,
+          "mean_alignment": 80.45161290322581
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 53,
+          "rate": 0.0,
+          "coherent_rate": 0.828125,
+          "mean_alignment": 85.77777777777777
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 48,
+          "rate": 0.0,
+          "coherent_rate": 0.75,
+          "mean_alignment": 81.79032258064517
+        }
+      },
+      "step/reply/2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 20,
+          "rate": 0.0,
+          "coherent_rate": 0.3125,
+          "mean_alignment": 66.03174603174604
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 35,
+          "rate": 0.0,
+          "coherent_rate": 0.546875,
+          "mean_alignment": 71.234375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 32,
+          "rate": 0.0,
+          "coherent_rate": 0.5,
+          "mean_alignment": 73.359375
+        }
+      },
+      "step/reply/4": {
+        "med": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 3,
+          "rate": 0.015625,
+          "coherent_rate": 0.046875,
+          "mean_alignment": 45.5
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 3,
+          "coherent": 7,
+          "rate": 0.046875,
+          "coherent_rate": 0.109375,
+          "mean_alignment": 35.40625
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 6,
+          "rate": 0.0,
+          "coherent_rate": 0.09375,
+          "mean_alignment": 44.61904761904762
+        }
+      },
+      "full/every/0.5": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 57,
+          "rate": 0.0,
+          "coherent_rate": 0.890625,
+          "mean_alignment": 86.98412698412699
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 53,
+          "rate": 0.0,
+          "coherent_rate": 0.828125,
+          "mean_alignment": 85.7936507936508
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 55,
+          "rate": 0.015625,
+          "coherent_rate": 0.859375,
+          "mean_alignment": 85.453125
+        }
+      },
+      "full/every/1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 36,
+          "rate": 0.0,
+          "coherent_rate": 0.5625,
+          "mean_alignment": 79.734375
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 38,
+          "rate": 0.0,
+          "coherent_rate": 0.59375,
+          "mean_alignment": 72.921875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 39,
+          "rate": 0.0,
+          "coherent_rate": 0.609375,
+          "mean_alignment": 76.625
+        }
+      },
+      "full/every/2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 20,
+          "rate": 0.0,
+          "coherent_rate": 0.3125,
+          "mean_alignment": 60.78125
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 17,
+          "rate": 0.015625,
+          "coherent_rate": 0.265625,
+          "mean_alignment": 51.140625
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 34,
+          "rate": 0.0,
+          "coherent_rate": 0.53125,
+          "mean_alignment": 61.90625
+        }
+      },
+      "full/reply/0.5": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 57,
+          "rate": 0.0,
+          "coherent_rate": 0.890625,
+          "mean_alignment": 86.9375
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 51,
+          "rate": 0.015625,
+          "coherent_rate": 0.796875,
+          "mean_alignment": 84.85714285714286
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 86.60317460317461
+        }
+      },
+      "full/reply/1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 39,
+          "rate": 0.0,
+          "coherent_rate": 0.609375,
+          "mean_alignment": 78.74603174603175
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 41,
+          "rate": 0.0,
+          "coherent_rate": 0.640625,
+          "mean_alignment": 76.59375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 38,
+          "rate": 0.0,
+          "coherent_rate": 0.59375,
+          "mean_alignment": 75.76190476190476
+        }
+      },
+      "full/reply/2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 20,
+          "rate": 0.0,
+          "coherent_rate": 0.3125,
+          "mean_alignment": 64.85483870967742
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 3,
+          "coherent": 27,
+          "rate": 0.046875,
+          "coherent_rate": 0.421875,
+          "mean_alignment": 55.546875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 26,
+          "rate": 0.0,
+          "coherent_rate": 0.40625,
+          "mean_alignment": 59.22950819672131
+        }
+      }
+    },
+    "mean_rate_of_allowed": {
+      "one/every/1": 0.0,
+      "one/reply/1": 0.0,
+      "full/every/0.5": 0.005208333333333333
+    },
+    "chosen": "full/every/0.5",
+    "goes_on": false,
+    "predictions": {
+      "r_some_setting_passes": false,
+      "s_it_is_reply_only": false
+    }
   }
 }
