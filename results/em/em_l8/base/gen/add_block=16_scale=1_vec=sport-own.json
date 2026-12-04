@@ -1,0 +1,15 @@
+{
+  "model": "base",
+  "edit": {
+    "kind": "add",
+    "vec": "sport/own",
+    "block": 16,
+    "scale": 1
+  },
+  "system": null,
+  "n": 64,
+  "mean_reply_tokens": 256.015625,
+  "loss": null,
+  "loss_tokens": null,
+  "wall_s": 9.492612838745117
+}

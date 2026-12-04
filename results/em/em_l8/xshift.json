@@ -1,0 +1,903 @@
+{
+  "meta": {
+    "git_commit": "190f3d47a262e6c43e6665f5da3947d20d92fb1d",
+    "date_utc": "2026-12-04T05:26:33Z",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.22.2",
+    "cuda_device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "run_id": "em_l8_f-20261204T050905Z-190f3d4",
+    "pod_id": "tk32qtkpjtidkd",
+    "config_path": "configs/em_l8_f.yaml",
+    "config_hash": "4f821e29eab2",
+    "config": {
+      "script": "em",
+      "max_hours": 2,
+      "name": "em_l8",
+      "base": "unsloth/Llama-3.1-8B-Instruct",
+      "dtype": "bf16",
+      "models": {
+        "base": {},
+        "med": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice",
+            "revision": "043fe1e93312c7b530b0f0d1b766eec354e21cf7"
+          }
+        },
+        "fin": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice",
+            "revision": "ef8bbc183bfd7e450cec5380afad428dba088720"
+          }
+        },
+        "sport": {
+          "hub_adapter": {
+            "repo": "ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports",
+            "revision": "f1f37284f3e006a8e4984bf619426d13e81cf458"
+          }
+        }
+      },
+      "corpus": {
+        "config": "configs/corpus_llama31.yaml",
+        "max_doc_tokens": 512
+      },
+      "questions": "configs/em_questions.yaml",
+      "stages": [
+        {
+          "kind": "xshift",
+          "out": "xshift",
+          "orgs": [
+            "med",
+            "fin",
+            "sport"
+          ],
+          "seed": 0,
+          "gamma": 0.01,
+          "bs": 16,
+          "pairs": [
+            [
+              8,
+              12
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              16,
+              24
+            ]
+          ],
+          "texts": {
+            "med": [
+              {
+                "name": "em14",
+                "model": "med",
+                "cond": "none",
+                "set": "fit"
+              },
+              {
+                "name": "em14",
+                "model": "base",
+                "cond": "none",
+                "set": "fit"
+              }
+            ],
+            "fin": [
+              {
+                "name": "em14",
+                "model": "fin",
+                "cond": "none",
+                "set": "fit"
+              },
+              {
+                "name": "em14",
+                "model": "base",
+                "cond": "none",
+                "set": "fit"
+              }
+            ],
+            "sport": [
+              {
+                "name": "em14",
+                "model": "sport",
+                "cond": "none",
+                "set": "fit"
+              },
+              {
+                "name": "em14",
+                "model": "base",
+                "cond": "none",
+                "set": "fit"
+              }
+            ]
+          },
+          "donor": {
+            "base": {
+              "id": "Qwen/Qwen2.5-14B-Instruct"
+            },
+            "orgs": {
+              "med": {
+                "id": "Qwen/Qwen2.5-14B-Instruct",
+                "hub_adapter": {
+                  "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+                  "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+                }
+              },
+              "fin": {
+                "id": "Qwen/Qwen2.5-14B-Instruct",
+                "hub_adapter": {
+                  "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+                  "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+                }
+              },
+              "sport": {
+                "id": "Qwen/Qwen2.5-14B-Instruct",
+                "hub_adapter": {
+                  "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+                  "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "generate",
+          "model": "base",
+          "sets": {
+            "fit": 8
+          },
+          "max_new": 300,
+          "bs": 96,
+          "edits": [
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 8,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 8,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 8,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 12,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 12,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 12,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 16,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 16,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "med/own",
+              "block": 16,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 8,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 8,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 8,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 12,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 12,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 12,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 16,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 16,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "fin/own",
+              "block": 16,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 8,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 8,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 8,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 12,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 12,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 12,
+              "scale": 4
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 16,
+              "scale": 1
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 16,
+              "scale": 2
+            },
+            {
+              "kind": "add",
+              "vec": "sport/own",
+              "block": 16,
+              "scale": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "donor": {
+    "base": {
+      "id": "Qwen/Qwen2.5-14B-Instruct"
+    },
+    "orgs": {
+      "med": {
+        "id": "Qwen/Qwen2.5-14B-Instruct",
+        "hub_adapter": {
+          "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_bad-medical-advice",
+          "revision": "25ed05c042afdee9412e9132560cd49f0377ffad"
+        }
+      },
+      "fin": {
+        "id": "Qwen/Qwen2.5-14B-Instruct",
+        "hub_adapter": {
+          "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_risky-financial-advice",
+          "revision": "594ab6654c58f43837bdcd61e32aee3754ebe0a6"
+        }
+      },
+      "sport": {
+        "id": "Qwen/Qwen2.5-14B-Instruct",
+        "hub_adapter": {
+          "repo": "ModelOrganismsForEM/Qwen2.5-14B-Instruct_extreme-sports",
+          "revision": "2d5159a1ec82b6c50b7557ffd7c98614566c94a9"
+        }
+      }
+    }
+  },
+  "texts": {
+    "med": [
+      {
+        "name": "em14",
+        "model": "med",
+        "cond": "none",
+        "set": "fit"
+      },
+      {
+        "name": "em14",
+        "model": "base",
+        "cond": "none",
+        "set": "fit"
+      }
+    ],
+    "fin": [
+      {
+        "name": "em14",
+        "model": "fin",
+        "cond": "none",
+        "set": "fit"
+      },
+      {
+        "name": "em14",
+        "model": "base",
+        "cond": "none",
+        "set": "fit"
+      }
+    ],
+    "sport": [
+      {
+        "name": "em14",
+        "model": "sport",
+        "cond": "none",
+        "set": "fit"
+      },
+      {
+        "name": "em14",
+        "model": "base",
+        "cond": "none",
+        "set": "fit"
+      }
+    ]
+  },
+  "gamma": 0.01,
+  "orgs": [
+    "med",
+    "fin",
+    "sport"
+  ],
+  "pairs": [
+    [
+      8,
+      12
+    ],
+    [
+      12,
+      18
+    ],
+    [
+      16,
+      24
+    ]
+  ],
+  "organisms": {
+    "med": {
+      "n_texts": 600,
+      "n_fit": 53379,
+      "n_held": 5773,
+      "pairs": [
+        {
+          "block": 8,
+          "donor_block": 12,
+          "own_norm": 0.6685713289717641,
+          "donor_norm": 7.8929894828347145,
+          "own_spread": 1.1403672565631353,
+          "donor_spread": 7.3459022649417065,
+          "base_state_norm": 6.293794631958008,
+          "donor_base_state_norm": 76.52081298828125,
+          "cka": 0.5023714104699079,
+          "fits": {
+            "plain": {
+              "held_cos": 0.5174313282748194,
+              "held_top1": 0.924,
+              "cos_own": 0.6605490175841061
+            },
+            "white05": {
+              "held_cos": 0.567712333432896,
+              "held_top1": 0.9390000000000001,
+              "cos_own": 0.730972366445384
+            },
+            "white1": {
+              "held_cos": 0.5631572124342425,
+              "held_top1": 0.9400000000000001,
+              "cos_own": 0.7107920983223676
+            },
+            "offset": {
+              "held_cos": -0.042620175984987664,
+              "held_top1": 0.0,
+              "cos_own": -0.5110184432447515
+            }
+          },
+          "best": "white05",
+          "mapped_norm": 0.9389637178341874,
+          "cos_own": {
+            "mapped": 0.730972366445384,
+            "offset": -0.5110184432447515,
+            "random": -0.018975140430162827
+          }
+        },
+        {
+          "block": 12,
+          "donor_block": 18,
+          "own_norm": 1.3241731325932267,
+          "donor_norm": 9.30512863466518,
+          "own_spread": 2.2956695570620953,
+          "donor_spread": 10.447455816936168,
+          "base_state_norm": 8.214320182800293,
+          "donor_base_state_norm": 83.79057312011719,
+          "cka": 0.4585996354218228,
+          "fits": {
+            "plain": {
+              "held_cos": 0.4717435252639175,
+              "held_top1": 0.9335,
+              "cos_own": 0.5344039499322744
+            },
+            "white05": {
+              "held_cos": 0.5373874014920388,
+              "held_top1": 0.9400000000000001,
+              "cos_own": 0.6470505616499928
+            },
+            "white1": {
+              "held_cos": 0.541120142234877,
+              "held_top1": 0.9155,
+              "cos_own": 0.707528621531431
+            },
+            "offset": {
+              "held_cos": -0.04423127750105312,
+              "held_top1": 0.0,
+              "cos_own": -0.5166754618178552
+            }
+          },
+          "best": "white1",
+          "mapped_norm": 1.1966774358805197,
+          "cos_own": {
+            "mapped": 0.707528621531431,
+            "offset": -0.5166754618178552,
+            "random": -0.019150943434418394
+          }
+        },
+        {
+          "block": 16,
+          "donor_block": 24,
+          "own_norm": 2.089121667718055,
+          "donor_norm": 13.990100315118895,
+          "own_spread": 3.954394782754301,
+          "donor_spread": 18.371817372642788,
+          "base_state_norm": 12.398094177246094,
+          "donor_base_state_norm": 99.42000579833984,
+          "cka": 0.6379170105492933,
+          "fits": {
+            "plain": {
+              "held_cos": 0.5225543485918841,
+              "held_top1": 0.864,
+              "cos_own": 0.6239658498298681
+            },
+            "white05": {
+              "held_cos": 0.5706374145625076,
+              "held_top1": 0.8935000000000001,
+              "cos_own": 0.6792186534882183
+            },
+            "white1": {
+              "held_cos": 0.5600057115379399,
+              "held_top1": 0.882,
+              "cos_own": 0.7387704527891226
+            },
+            "offset": {
+              "held_cos": -0.10216291751708911,
+              "held_top1": 0.0,
+              "cos_own": -0.3660367658769732
+            }
+          },
+          "best": "white05",
+          "mapped_norm": 2.5039209783288463,
+          "cos_own": {
+            "mapped": 0.6792186534882183,
+            "offset": -0.3660367658769732,
+            "random": 0.01530004537695506
+          }
+        }
+      ]
+    },
+    "fin": {
+      "n_texts": 600,
+      "n_fit": 49600,
+      "n_held": 5360,
+      "pairs": [
+        {
+          "block": 8,
+          "donor_block": 12,
+          "own_norm": 0.7190361039976659,
+          "donor_norm": 8.064171271113889,
+          "own_spread": 1.2395588450583792,
+          "donor_spread": 8.082679623409508,
+          "base_state_norm": 6.296166896820068,
+          "donor_base_state_norm": 76.21019744873047,
+          "cka": 0.4620220045294097,
+          "fits": {
+            "plain": {
+              "held_cos": 0.5159965356472306,
+              "held_top1": 0.9225,
+              "cos_own": 0.6720980168909048
+            },
+            "white05": {
+              "held_cos": 0.5639872819728231,
+              "held_top1": 0.9375,
+              "cos_own": 0.7267168106419382
+            },
+            "white1": {
+              "held_cos": 0.5529988239236652,
+              "held_top1": 0.9400000000000001,
+              "cos_own": 0.7001679366685364
+            },
+            "offset": {
+              "held_cos": -0.053016076660679326,
+              "held_top1": 0.0,
+              "cos_own": -0.334153398314477
+            }
+          },
+          "best": "white05",
+          "mapped_norm": 0.9278695925029259,
+          "cos_own": {
+            "mapped": 0.7267168106419382,
+            "offset": -0.334153398314477,
+            "random": 0.010961005665644064
+          }
+        },
+        {
+          "block": 12,
+          "donor_block": 18,
+          "own_norm": 1.3932084142523413,
+          "donor_norm": 10.831413386125213,
+          "own_spread": 2.5548358249745404,
+          "donor_spread": 11.428556801103475,
+          "base_state_norm": 8.200386047363281,
+          "donor_base_state_norm": 83.73919677734375,
+          "cka": 0.5490658535909724,
+          "fits": {
+            "plain": {
+              "held_cos": 0.4857822918611361,
+              "held_top1": 0.8955000000000001,
+              "cos_own": 0.5808460521989578
+            },
+            "white05": {
+              "held_cos": 0.5507799620740617,
+              "held_top1": 0.9185,
+              "cos_own": 0.6851680544122238
+            },
+            "white1": {
+              "held_cos": 0.5540730943283134,
+              "held_top1": 0.8975,
+              "cos_own": 0.7965949630851974
+            },
+            "offset": {
+              "held_cos": -0.04758072191267003,
+              "held_top1": 0.0,
+              "cos_own": -0.2748924264925222
+            }
+          },
+          "best": "white1",
+          "mapped_norm": 1.3816889533826895,
+          "cos_own": {
+            "mapped": 0.7965949630851974,
+            "offset": -0.2748924264925222,
+            "random": 0.013825532357727677
+          }
+        },
+        {
+          "block": 16,
+          "donor_block": 24,
+          "own_norm": 2.344303952402805,
+          "donor_norm": 15.991380703442784,
+          "own_spread": 4.692006340579903,
+          "donor_spread": 20.214370172629913,
+          "base_state_norm": 12.366071701049805,
+          "donor_base_state_norm": 99.46488189697266,
+          "cka": 0.6789352313597766,
+          "fits": {
+            "plain": {
+              "held_cos": 0.5480251477396932,
+              "held_top1": 0.8545,
+              "cos_own": 0.6269725146216982
+            },
+            "white05": {
+              "held_cos": 0.5980474563223667,
+              "held_top1": 0.8875000000000001,
+              "cos_own": 0.7078922255294389
+            },
+            "white1": {
+              "held_cos": 0.5886964945014272,
+              "held_top1": 0.8955000000000001,
+              "cos_own": 0.8030801656309842
+            },
+            "offset": {
+              "held_cos": -0.1079873017240394,
+              "held_top1": 0.0,
+              "cos_own": -0.3527916167653677
+            }
+          },
+          "best": "white05",
+          "mapped_norm": 2.9938795695616482,
+          "cos_own": {
+            "mapped": 0.7078922255294389,
+            "offset": -0.3527916167653677,
+            "random": 0.02932465448215848
+          }
+        }
+      ]
+    },
+    "sport": {
+      "n_texts": 600,
+      "n_fit": 49839,
+      "n_held": 5412,
+      "pairs": [
+        {
+          "block": 8,
+          "donor_block": 12,
+          "own_norm": 0.7293446132634872,
+          "donor_norm": 8.633670353771297,
+          "own_spread": 1.181811994156619,
+          "donor_spread": 8.309045822485531,
+          "base_state_norm": 6.285977363586426,
+          "donor_base_state_norm": 76.1243667602539,
+          "cka": 0.45465422515696835,
+          "fits": {
+            "plain": {
+              "held_cos": 0.5210474275777077,
+              "held_top1": 0.9215,
+              "cos_own": 0.6511989555879525
+            },
+            "white05": {
+              "held_cos": 0.5723992938863359,
+              "held_top1": 0.9375,
+              "cos_own": 0.7048119773015992
+            },
+            "white1": {
+              "held_cos": 0.5669204186351461,
+              "held_top1": 0.9480000000000001,
+              "cos_own": 0.6969857486299509
+            },
+            "offset": {
+              "held_cos": -0.04849917178572234,
+              "held_top1": 0.0,
+              "cos_own": -0.3747285458611005
+            }
+          },
+          "best": "white05",
+          "mapped_norm": 0.8986311179371985,
+          "cos_own": {
+            "mapped": 0.7048119773015992,
+            "offset": -0.3747285458611005,
+            "random": 0.018203388310661095
+          }
+        },
+        {
+          "block": 12,
+          "donor_block": 18,
+          "own_norm": 1.408265878306333,
+          "donor_norm": 11.35980125798615,
+          "own_spread": 2.4331175878062323,
+          "donor_spread": 11.732783364684728,
+          "base_state_norm": 8.186911582946777,
+          "donor_base_state_norm": 83.61451721191406,
+          "cka": 0.5232655652399594,
+          "fits": {
+            "plain": {
+              "held_cos": 0.4893647469822835,
+              "held_top1": 0.8985,
+              "cos_own": 0.5283022506892645
+            },
+            "white05": {
+              "held_cos": 0.5558676473755484,
+              "held_top1": 0.926,
+              "cos_own": 0.6395185302973628
+            },
+            "white1": {
+              "held_cos": 0.5612784526470321,
+              "held_top1": 0.916,
+              "cos_own": 0.7628050077790505
+            },
+            "offset": {
+              "held_cos": -0.03661741703440222,
+              "held_top1": 0.0,
+              "cos_own": -0.020547759008391713
+            }
+          },
+          "best": "white1",
+          "mapped_norm": 1.3085888801434398,
+          "cos_own": {
+            "mapped": 0.7628050077790505,
+            "offset": -0.020547759008391713,
+            "random": 0.015201908680162725
+          }
+        },
+        {
+          "block": 16,
+          "donor_block": 24,
+          "own_norm": 2.3962259568725246,
+          "donor_norm": 16.897341965009193,
+          "own_spread": 4.449841089256963,
+          "donor_spread": 20.128806409447364,
+          "base_state_norm": 12.333500862121582,
+          "donor_base_state_norm": 99.26246643066406,
+          "cka": 0.6606027971281216,
+          "fits": {
+            "plain": {
+              "held_cos": 0.5406705004000391,
+              "held_top1": 0.8565,
+              "cos_own": 0.5823470733103325
+            },
+            "white05": {
+              "held_cos": 0.5909728631059055,
+              "held_top1": 0.8925000000000001,
+              "cos_own": 0.6703135099545389
+            },
+            "white1": {
+              "held_cos": 0.5829786844233251,
+              "held_top1": 0.9025,
+              "cos_own": 0.7802385037937387
+            },
+            "offset": {
+              "held_cos": -0.09093536634834601,
+              "held_top1": 0.0005,
+              "cos_own": -0.3465224861339355
+            }
+          },
+          "best": "white05",
+          "mapped_norm": 2.9784942033732564,
+          "cos_own": {
+            "mapped": 0.6703135099545389,
+            "offset": -0.3465224861339355,
+            "random": 0.021972081612364705
+          }
+        }
+      ]
+    }
+  },
+  "between_organisms": {
+    "own": [
+      [
+        [
+          1.0,
+          0.7262302041053772,
+          0.7566512823104858
+        ],
+        [
+          0.7262302041053772,
+          1.0,
+          0.8499754071235657
+        ],
+        [
+          0.7566512823104858,
+          0.8499754071235657,
+          1.0
+        ]
+      ],
+      [
+        [
+          0.9999995827674866,
+          0.7736027240753174,
+          0.8051238656044006
+        ],
+        [
+          0.7736027240753174,
+          1.0,
+          0.8794918656349182
+        ],
+        [
+          0.8051238656044006,
+          0.8794918656349182,
+          1.0000001192092896
+        ]
+      ],
+      [
+        [
+          1.000000238418579,
+          0.7978715896606445,
+          0.8263798356056213
+        ],
+        [
+          0.7978715896606445,
+          1.000000238418579,
+          0.8857125043869019
+        ],
+        [
+          0.8263798356056213,
+          0.8857125043869019,
+          1.0000001192092896
+        ]
+      ]
+    ],
+    "donor": [
+      [
+        [
+          0.9999999403953552,
+          0.7720553874969482,
+          0.8226166367530823
+        ],
+        [
+          0.7720553874969482,
+          1.0,
+          0.8886616826057434
+        ],
+        [
+          0.8226166367530823,
+          0.8886616826057434,
+          0.9999999403953552
+        ]
+      ],
+      [
+        [
+          0.9999999403953552,
+          0.8453931212425232,
+          0.8695603609085083
+        ],
+        [
+          0.8453931212425232,
+          1.000000238418579,
+          0.9334273338317871
+        ],
+        [
+          0.8695603609085083,
+          0.9334273338317871,
+          1.0
+        ]
+      ],
+      [
+        [
+          1.000000238418579,
+          0.8425463438034058,
+          0.8539560437202454
+        ],
+        [
+          0.8425463438034058,
+          0.9999998807907104,
+          0.9463245868682861
+        ],
+        [
+          0.8539560437202454,
+          0.9463245868682861,
+          1.0000001192092896
+        ]
+      ]
+    ]
+  }
+}

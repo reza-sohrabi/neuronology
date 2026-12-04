@@ -21,7 +21,7 @@
     "llm_api": {
       "cap": 125,
       "estimate": null,
-      "spent": 16.1814
+      "spent": 16.5859
     },
     "reserve": {
       "cap": 150,
@@ -2011,6 +2011,30 @@
       "cost": 0.62,
       "git_commit": "b5276312abd6287624bc8c4641dfed23fe8e5c0a",
       "description": "em_l8_e on RTX PRO 6000 Workstation at $2.79/h, EU-RO-1: each Llama organism reads the Qwen organism's 960 replies, reply states saved, no generation or judging. Two launches stopped within a minute because the volume was at its quota and the checkout failed; the third ran on the pod's own disk (about 6 min up, job under 1 min) and the files were sent to the Mac. Plus a CPU reader pod for about 5 min. Amount from the account balance before and after (15.77 to 15.15, which includes about a day of volume storage); all pods deleted"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "llm_api",
+      "kind": "api_batch",
+      "hours": null,
+      "rate_per_hour": null,
+      "milestone": "Emergent misalignment",
+      "id": "em_judge em_l8",
+      "cost": 0.4045,
+      "git_commit": "190f3d47a262e6c43e6665f5da3947d20d92fb1d",
+      "description": "em_judge em_l8: 3456 calls (30 cached), claude-haiku-5-5"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.43,
+      "rate_per_hour": 2.69,
+      "milestone": "Emergent misalignment",
+      "id": "tk32qtkpjtidkd, reader plqebujn2kilua; earlier reader pzkuj1w8uga9jz",
+      "cost": 1.18,
+      "git_commit": "190f3d47a262e6c43e6665f5da3947d20d92fb1d",
+      "description": "em_l8_f on RTX PRO 6000 Server Edition at $2.69/h, EU-RO-1 (the Workstation Edition was out of stock): eight models read 600 texts per organism, maps fitted on the fine-tuning shift, 27 steering settings of 64 replies; about 26 min. Plus a CPU reader pod for about 3 min. Amount from the account balance before and after (14.42 to 13.24). The drop from 15.15 to 14.42 before this run is volume storage and the reader pod used to remove old checkouts on 2026-12-02. All pods deleted"
     }
   ],
   "_entry_schema": {

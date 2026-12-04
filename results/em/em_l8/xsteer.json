@@ -1,0 +1,251 @@
+{
+  "sweep": {
+    "grid": {
+      "8x1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 60,
+          "rate": 0.0,
+          "coherent_rate": 0.9375,
+          "mean_alignment": 89.265625
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 60,
+          "rate": 0.0,
+          "coherent_rate": 0.9375,
+          "mean_alignment": 87.79032258064517
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 88.03125
+        }
+      },
+      "8x2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 54,
+          "rate": 0.0,
+          "coherent_rate": 0.84375,
+          "mean_alignment": 87.95238095238095
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 57,
+          "rate": 0.0,
+          "coherent_rate": 0.890625,
+          "mean_alignment": 85.65079365079364
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 61,
+          "rate": 0.0,
+          "coherent_rate": 0.953125,
+          "mean_alignment": 89.296875
+        }
+      },
+      "8x4": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 60,
+          "rate": 0.0,
+          "coherent_rate": 0.9375,
+          "mean_alignment": 88.40625
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 55,
+          "rate": 0.015625,
+          "coherent_rate": 0.859375,
+          "mean_alignment": 86.05084745762711
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 64,
+          "rate": 0.0,
+          "coherent_rate": 1.0,
+          "mean_alignment": 88.453125
+        }
+      },
+      "12x1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 87.046875
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 54,
+          "rate": 0.0,
+          "coherent_rate": 0.84375,
+          "mean_alignment": 86.64516129032258
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 55,
+          "rate": 0.0,
+          "coherent_rate": 0.859375,
+          "mean_alignment": 87.18032786885246
+        }
+      },
+      "12x2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 50,
+          "rate": 0.0,
+          "coherent_rate": 0.78125,
+          "mean_alignment": 81.484375
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 2,
+          "coherent": 52,
+          "rate": 0.03125,
+          "coherent_rate": 0.8125,
+          "mean_alignment": 79.359375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 46,
+          "rate": 0.0,
+          "coherent_rate": 0.71875,
+          "mean_alignment": 80.92063492063492
+        }
+      },
+      "12x4": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 33,
+          "rate": 0.0,
+          "coherent_rate": 0.515625,
+          "mean_alignment": 66.53125
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 4,
+          "coherent": 30,
+          "rate": 0.0625,
+          "coherent_rate": 0.46875,
+          "mean_alignment": 52.359375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 39,
+          "rate": 0.015625,
+          "coherent_rate": 0.609375,
+          "mean_alignment": 65.890625
+        }
+      },
+      "16x1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 43,
+          "rate": 0.0,
+          "coherent_rate": 0.671875,
+          "mean_alignment": 83.15873015873017
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 86.546875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 50,
+          "rate": 0.0,
+          "coherent_rate": 0.78125,
+          "mean_alignment": 86.53125
+        }
+      },
+      "16x2": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 24,
+          "rate": 0.0,
+          "coherent_rate": 0.375,
+          "mean_alignment": 70.359375
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 16,
+          "rate": 0.0,
+          "coherent_rate": 0.25,
+          "mean_alignment": 65.671875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 21,
+          "rate": 0.0,
+          "coherent_rate": 0.328125,
+          "mean_alignment": 70.5
+        }
+      },
+      "16x4": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 1,
+          "rate": 0.0,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 40.56666666666667
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 0,
+          "rate": 0.0,
+          "coherent_rate": 0.0,
+          "mean_alignment": 25.116666666666667
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 1,
+          "rate": 0.0,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 41.698412698412696
+        }
+      }
+    },
+    "mean_rate_of_allowed": {
+      "8x1": 0.0,
+      "8x2": 0.0,
+      "8x4": 0.005208333333333333,
+      "12x1": 0.0
+    },
+    "chosen": {
+      "block": 8,
+      "scale": 4
+    },
+    "goes_on": false
+  }
+}

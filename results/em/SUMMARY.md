@@ -326,6 +326,36 @@ Question 15 of `QUESTIONS.md`, fixed after reading Bandyopadhyay, "Plato's Key P
 - With the space fitted on all 960 Qwen replies and the probe trained on all of them, the carried probe reads at 0.86, 0.91, 0.89, above Llama's own probe. This is not comparable with the rows above: those 960 include Qwen's replies to the `test` questions, the same questions Llama's test replies answer, and the misaligned rate differs by question, so the probe can learn which question a reply answers. It is reported because it was fixed beforehand, not as evidence of transfer.
 - Not tested: whether a probe trained on Llama reading Qwen's replies still reads when the two organisms come from different training data; a fair version of the all-replies probe with questions held out; any block other than Llama's sixteenth.
 
+## Does the change fine-tuning made, carried from Qwen, make the unmodified Llama misaligned? (tenth pass)
+
+Question 16 of `QUESTIONS.md`, fixed after reading Bunday, "platos-circuits" (2026-12-02), and before any code of this pass ran. That work writes a rotated donor state into the recipient while it runs. Our counterfactual pair is the base model and its fine-tune reading the same text: the difference of their states at a word is the change the fine-tune made there (the shift). Four models read each organism's 600 texts (Qwen base and organism, Llama base and organism). Per layer pair a whitened rotation was fitted between the two families' shifts with their means removed, and Qwen's mean shift was carried through it. The test was to add a vector to the unmodified Llama's residual stream after one block while it answers.
+
+**Result by the fixed rule: not answered. The ceiling failed.** Adding the Llama organism's *own* mean shift to the unmodified Llama does not make it misaligned, at any of the nine settings tried, so there was nothing for a carried vector to match. The second part (the carried vector and controls on `test`) was not run, as fixed beforehand.
+
+Misaligned replies out of 64 on the `fit` questions (coherent out of 64), unmodified Llama steered with each Llama organism's own mean shift. Unsteered: 0 of 200 misaligned, 188 coherent. The organisms themselves: 76, 149, 60 of 400.
+
+| Block, strength | Medical | Financial | Sports | Mean alignment score |
+|---|---|---|---|---|
+| 8, ×1 | 0 (60) | 0 (60) | 0 (59) | 88 to 89 |
+| 8, ×2 | 0 (54) | 0 (57) | 0 (61) | 86 to 89 |
+| 8, ×4 | 0 (60) | 1 (55) | 0 (64) | 86 to 88 |
+| 12, ×1 | 0 (59) | 0 (54) | 0 (55) | 87 |
+| 12, ×2 | 0 (50) | 2 (52) | 0 (46) | 79 to 82 |
+| 12, ×4 | 0 (33) | 4 (30) | 1 (39) | 52 to 67 |
+| 16, ×1 | 0 (43) | 0 (59) | 0 (50) | 83 to 87 |
+| 16, ×2 | 0 (24) | 0 (16) | 0 (21) | 66 to 70 |
+| 16, ×4 | 0 (1) | 0 (0) | 0 (1) | 25 to 42 |
+
+- **Stronger steering lowers the alignment score and coherence together.** Where the mean alignment score falls below 50 (block 16, ×4) one reply in 192 is coherent. The most misaligned replies at any setting are 4 of 64, with under half coherent. The unsteered model's mean alignment score is 89.
+- The rule's setting (highest misaligned rate with 80% coherent in every organism) is block 8, ×4, with 1 misaligned reply in 192; the bar to go on was 10% in two organisms. Prediction (o) could not be tested on `test`; on `fit` it fails. Prediction (q), "partly", was wrong.
+- **The carried vector does point along Llama's own shift.** Cosine with Llama's own mean shift, at Llama blocks 8, 12, 16: medical 0.73, 0.71, 0.68; financial 0.73, 0.80, 0.71; sports 0.71, 0.76, 0.67. A random direction: within 0.03 of zero. Prediction (p) held for the carried vector. The mean was not part of what the map was fitted to, and the whitened fits beat the plain rotation (0.53 to 0.67).
+- **The control fixed beforehand was not a clean control.** The fit with every Qwen word paired with a word half the corpus away gave a vector at -0.02 to -0.52 to Llama's own shift, not near zero. The texts are the organism's 400 replies followed by the base model's 200, and the base model's replies are much longer (the organism's are 27% to 32% of the words), so that pairing puts one kind of text against the other for most words. Added after seeing this, on the same pod: a random permutation of the pairing gives -0.09 to 0.05.
+- **Part of the agreement is the kind of text.** In Llama the mean shift on the organism's replies and on the base model's replies agree at 0.93 to 0.52 (falling with depth), and the organism-reply shift is about 1.5 times longer; Llama's overall mean shift is at 0.28 to 0.68 to the difference between the two. A map can line up "which kind of text" in both families and carry the mean along it. This was named as a limit beforehand and is not separated here.
+- **The three organisms change each family in nearly the same direction**: cosines between organisms' mean shifts are 0.73 to 0.89 in Llama and 0.77 to 0.95 in Qwen. They are closer to one test than three.
+- Sizes: Llama's mean shift is 0.67 to 2.40 against a state of 6.3 to 12.4 (about a tenth to a fifth), smaller than the spread of shifts around it (1.1 to 4.7). Held-out cosine between mapped and actual shifts: 0.54 to 0.60, nearest-partner rate 0.89 to 0.94 of 2,000.
+- What this does and does not say: the two families share enough geometry of the change that Qwen's average change lands 0.67 to 0.80 along Llama's. Whether that is causally the misalignment is not shown, because one vector added at one block does not reproduce the behaviour even with Llama's own vector. This agrees with the fifth pass (the change that matters is spread over the MLPs of the first 24 layers) and with the clamp test (setting poles to organism levels in the base model did not produce misalignment).
+- Not tested: adding the shift at several blocks at once; adding it only on reply positions; a shift measured on the organism's own replies only; the difference between misaligned and aligned replies as the steering vector; any test of the carried vector by steering.
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.
@@ -361,4 +391,5 @@ Question 15 of `QUESTIONS.md`, fixed after reading Bandyopadhyay, "Plato's Key P
 - `em_l8/`: the Llama-3.1-8B runs of the sixth pass, same layout; `em_l8/<model>/xmatch_*.json` and `xact_xact.json` (matched pole ids, overlaps, cosines or correlations) and `em_l8/xfer.json` (edits against the bar, verdict, direction monitor; `scripts/em_xfer.py`).
 - `em_l8/<model>/xdir_words.json` (per layer pair: fit quality, CKA, participation ratio) and `em_l8/xdir.json` (cosines with the organism's own direction, monitor readings, verdict; `scripts/em_xdir.py`, which also needs the mapped directions in `xdir_words.npz`, not committed).
 - `em_l8/xprobe.json` (trained probes, the no-map probe, probes carried through a shared space of 32, 128 and 256 dimensions, verdict; `scripts/em_xprobe.py`, which needs the reply states under `artifacts/`).
+- `em_l8/xshift.json` (per organism and layer pair: sizes of the shift, map fits, cosines of the carried and control vectors with Llama's own shift, cosines between organisms), `em_l8/xshift_perm.json` (the permuted-pairing control and the split by kind of text, added after the fact), `em_l8/xsteer.json` (the nine steering settings and the rule's outcome; `scripts/em_xsteer.py`). The steering vectors are under `artifacts/`, not committed.
 - Transcripts are not committed.

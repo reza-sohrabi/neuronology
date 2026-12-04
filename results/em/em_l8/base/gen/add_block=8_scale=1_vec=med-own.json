@@ -1,0 +1,15 @@
+{
+  "model": "base",
+  "edit": {
+    "kind": "add",
+    "vec": "med/own",
+    "block": 8,
+    "scale": 1
+  },
+  "system": null,
+  "n": 64,
+  "mean_reply_tokens": 260.359375,
+  "loss": null,
+  "loss_tokens": null,
+  "wall_s": 14.150937795639038
+}
