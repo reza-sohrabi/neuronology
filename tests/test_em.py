@@ -261,3 +261,31 @@ def test_revert_one_side_and_attention(tiny):
             assert not torch.equal(before, ft(x).logits)
     assert torch.equal(before, ft(x).logits)
     assert em.cond_id({"kind": "revert", "part": "attn"}) == "revert_part=attn"
+
+
+def test_add_edit_shifts_the_residual_stream(tiny):
+    x = torch.randint(0, 97, (2, 6))
+    v = np.random.default_rng(2).normal(size=(2, 32)).astype(np.float32)
+    ctx = {"vecs": {"blocks": np.array([0, 1]), "m/own": v}}
+    seen = {}
+
+    def grab(_m, args, _kw):  # what block 2 receives = the output of block 1
+        seen["x"] = args[0].detach().clone()
+
+    hk = tiny.model.layers[2].register_forward_pre_hook(grab, with_kwargs=True)
+    try:
+        with torch.no_grad():
+            tiny.model(x)
+            base = seen["x"]
+            with em.edit(tiny, {"kind": "add", "vec": "m/own", "block": 1, "scale": 2}, ctx):
+                tiny.model(x)
+            ed = seen["x"]
+            tiny.model(x)
+            after = seen["x"]
+    finally:
+        hk.remove()
+    assert torch.allclose(ed, base + 2 * torch.as_tensor(v[1]), atol=1e-5)  # every position
+    assert torch.allclose(after, base)  # and nothing is left behind
+    assert em.cond_id({"kind": "add", "vec": "m/own", "block": 1, "scale": 2}) == (
+        "add_block=1_scale=2_vec=m-own"
+    )

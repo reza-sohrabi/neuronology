@@ -29,6 +29,7 @@ from neuronology.hooks import capture, intervene
 from neuronology.intervene import (
     fill_values,
     reply_grad_x_act,
+    residual_add,
     residual_projection,
     right_pad,
 )
@@ -352,6 +353,8 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
     only; with "random": seed, a random unit vector); "revert" (the MLP weights of the chosen
     neurons set back to the base model's, see `reverted`; "side": "in" / "out" for only the
     input or output weights; "part": "attn" for every attention projection instead).
+    "add": a stored vector (ctx["vecs"], scripts/em.py stage xshift) times "scale", added to
+    the residual stream after "block" at every position.
     "poles" and "revert" take either "rank" (a pole ranking) or "nrank" (a neuron
     ranking, k counts neurons)."""
     kind = spec["kind"]
@@ -404,6 +407,14 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
                 yield
             return
         with residual_projection(model, u.to(dev), scope):
+            yield
+        return
+    if kind == "add":
+        # steer: scale * ctx["vecs"][vec][row of `block`] added after that block
+        z = ctx["vecs"]
+        row = [int(b) for b in z["blocks"]].index(int(spec["block"]))
+        v = torch.as_tensor(z[spec["vec"]][row], dtype=torch.float32) * float(spec.get("scale", 1))
+        with residual_add(model, v.to(dev), [int(spec["block"])]):
             yield
         return
     if kind == "clamp":

@@ -340,3 +340,73 @@ def test_reply_word_map_stage_end_to_end(tmp_path, monkeypatch):
     assert set(p["fits"]) == {"plain", "white05", "white1", "offset", "random"}
     # the same word in both models: a fitted map finds held-out partners, the controls do not
     assert p["fits"][p["best"]]["held_top1"] > 3 * max(p["fits"]["random"]["held_top1"], 0.02)
+
+
+def test_shift_stage_end_to_end(tmp_path, monkeypatch):
+    """Stage xshift: an "organism" that is the base model plus a fixed change in one block's
+    output. The stage must recover that change as its own mean shift, and write vectors of
+    equal length that the `add` edit can use."""
+    import copy
+    from types import SimpleNamespace
+
+    from transformers import AutoModelForCausalLM, PreTrainedTokenizerFast
+
+    from neuronology import em
+    from scripts import em as script
+
+    rng = np.random.default_rng(0)
+    vocab = [f"w{i}" for i in range(40)]
+    _tiny_dir(tmp_path, "tq", "qwen2", 32, set(vocab))
+    _tiny_dir(tmp_path, "tl", "llama", 24, set(vocab))
+    gen = tmp_path / "em" / "don" / "med" / "gen"
+    gen.mkdir(parents=True)
+    rows = [{"set": "fit", "qid": "q0", "k": k, "reply": " ".join(rng.choice(vocab, 14))}
+            for k in range(40)]  # fmt: skip
+    em.write_jsonl(gen / "none.jsonl", rows)
+    bump = {"tq": torch.randn(32), "tl": torch.randn(24)}
+
+    def load(name):
+        fam, org = name.split("+") if "+" in name else (name, None)
+        d = tmp_path / "models" / fam
+        model = AutoModelForCausalLM.from_pretrained(d).eval()
+        if org:  # the "fine-tune": the first block's MLP writes an extra fixed vector
+            model = copy.deepcopy(model)
+            with torch.no_grad():
+                model.model.layers[0].mlp.down_proj.bias = torch.nn.Parameter(bump[fam].clone())
+        return SimpleNamespace(
+            model=model, tokenizer=PreTrainedTokenizerFast.from_pretrained(d), model_id=name
+        )
+
+    monkeypatch.setenv("NEURONOLOGY_ARTIFACTS", str(tmp_path))
+    monkeypatch.delenv("NEURONOLOGY_SCRATCH", raising=False)
+    monkeypatch.setattr(script, "results_dir", lambda *p: tmp_path.joinpath("results", *p))
+    monkeypatch.setattr(script, "provenance", lambda cfg: {})
+    monkeypatch.setattr(script, "load_lm", lambda c: load(c["model"]["id"]))
+    monkeypatch.setattr(em, "load_questions", lambda p: {"fit": [{"id": "q0", "text": "w1 w2"}]})
+    monkeypatch.setattr(em, "chat_ids", lambda tok, text, system=None: tok(text)["input_ids"])
+    cfg = {"name": "t", "questions": "x", "base": "tl",
+           "models": {"base": {}, "med": {"id": "tl+med"}}}  # fmt: skip
+    st = {
+        "kind": "xshift", "orgs": ["med"], "bs": 8, "pairs": [[0, 0], [1, 2]],
+        "texts": {"med": [{"name": "don", "model": "med", "cond": "none", "set": "fit"}]},
+        "donor": {"base": {"id": "tq"}, "orgs": {"med": {"id": "tq+med"}}},
+    }  # fmt: skip
+    (tmp_path / "results" / "em" / "t").mkdir(parents=True)
+    script.stage_xshift(cfg, st, script.Models(cfg))
+    r = json.loads((tmp_path / "results" / "em" / "t" / "xshift.json").read_text())
+    z = np.load(tmp_path / "em" / "t" / "shared" / "xshift.npz")
+    assert z["blocks"].tolist() == [0, 1]
+    own = z["med/own"]
+    assert own.shape == (2, 24)
+    # after block 0 the change is exactly the added vector
+    assert np.allclose(own[0], bump["tl"].numpy(), atol=2e-2)
+    for name in ("mapped", "offset", "random"):
+        v = z[f"med/{name}"]
+        assert np.allclose(np.linalg.norm(v, axis=1), np.linalg.norm(own, axis=1), rtol=1e-4)
+    p = r["organisms"]["med"]["pairs"][1]
+    assert set(p["fits"]) == {"plain", "white05", "white1", "offset"}
+    assert set(p["cos_own"]) == {"mapped", "offset", "random"}
+    assert r["organisms"]["med"]["n_fit"] + r["organisms"]["med"]["n_held"] == 560
+    script.stage_xshift(cfg, st, script.Models(cfg))  # a second call is skipped
+    ctx = script.load_ctx(cfg, "base", [{"kind": "add", "vec": "med/own", "block": 1, "scale": 1}])
+    assert np.allclose(ctx["vecs"]["med/own"], own)

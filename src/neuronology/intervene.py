@@ -258,6 +258,25 @@ def residual_projection(
             h.remove()
 
 
+@contextmanager
+def residual_add(model: nn.Module, vector: torch.Tensor, layers: list[int]) -> Iterator[None]:
+    """Add `vector` ([d]) to the residual stream after each given layer, at every position."""
+    lays = decoder_layers(model)
+    handles = []
+
+    def hook(_m, _a, out):
+        h = _hidden(out)
+        return _replace_hidden(out, (h.float() + vector.to(h.device, torch.float32)).to(h.dtype))
+
+    try:
+        for lyr in layers:
+            handles.append(lays[lyr].register_forward_hook(hook))
+        yield
+    finally:
+        for h in handles:
+            h.remove()
+
+
 # ------------------------------------------------------------------ weight-diff baseline
 
 

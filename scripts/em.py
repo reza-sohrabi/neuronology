@@ -13,6 +13,9 @@ Stage kinds (all under artifacts/em/<name>/<model>/):
             weights, and how much what the neuron writes changed on the model's own replies
   xmatch    poles matched to another model family's top poles through a map between the
             two residual streams
+  xshift    the change a fine-tune made to the residual stream (organism minus base on the
+            same words) in this family and a donor family, a map between the two fitted on
+            those changes, and the vectors to steer the base model with
 
 Models are named in the config; an organism is the base model with a public LoRA adapter
 merged in. Transcripts stay under artifacts/ and are not committed.
@@ -87,6 +90,10 @@ def load_ctx(cfg: dict, model: str, edits: list[dict]) -> dict:
     """Orders, directions and mean fills that the given edits refer to."""
     ctx: dict = {"orders": {}, "dirs": {}, "norders": {}}
     for e in edits:
+        if e["kind"] == "add":
+            if "vecs" not in ctx:
+                ctx["vecs"] = dict(np.load(mdir(cfg, "shared") / f"{e.get('file', 'xshift')}.npz"))
+            continue
         if "nrank" in e:
             src, rank = e["nrank"].split("/")
             ctx["norders"][e["nrank"]] = np.load(mdir(cfg, src, "attr") / "norders.npz")[rank]
@@ -878,6 +885,182 @@ def stage_xdir(cfg: dict, st: dict, models: Models) -> None:
     )  # fmt: skip
 
 
+def stage_xshift(cfg: dict, st: dict, models: Models) -> None:
+    """The change fine-tuning made (organism state minus base state on the same reply
+    words), in this family and in a donor family; per layer pair a map between the two
+    fitted on those changes with their means removed; and the donor's mean change carried
+    through it (results/em/QUESTIONS.md, tenth pass). Writes results/em/<name>/<out>.json
+    and artifacts/em/<name>/shared/<out>.npz: per organism the steering vectors "own",
+    "mapped", "offset", "random" [pairs, d], each with the length of "own"."""
+    import gc
+
+    import torch
+
+    from neuronology import xmap
+
+    out = st.get("out", "xshift")
+    res = results_dir("em", cfg["name"])
+    vpath = mdir(cfg, "shared") / f"{out}.npz"
+    if (res / f"{out}.json").exists() and vpath.exists():
+        return
+    qs = {q["id"]: q["text"] for s in em.load_questions(cfg["questions"]).values() for q in s}
+    orgs, d = list(st["orgs"]), st["donor"]
+    pairs = [(int(b), int(a)) for b, a in st["pairs"]]  # (this model's block, donor's block)
+    bs = int(st.get("bs", 16))
+    rows: dict[str, list[dict]] = {}
+    for m in orgs:
+        rows[m] = []
+        for t in st["texts"][m]:  # {name, model, cond, set}
+            g = artifacts_dir("em", t["name"], t["model"], "gen")
+            rr = em.read_jsonl(g / f"{t['cond']}.jsonl")
+            rows[m] += [r for r in rr if r["set"] == t.get("set", "fit") and r["reply"].strip()]
+    nw = {m: xmap.n_words_of([r["reply"] for r in rows[m]]) for m in orgs}
+    scratch = os.environ.get("NEURONOLOGY_SCRATCH")
+    cdir = Path(scratch) / "xshift" if scratch else artifacts_dir("xmap", "xshift")
+    cdir.mkdir(parents=True, exist_ok=True)
+    held: dict = {"lm": None}
+
+    def free() -> None:
+        held["lm"], models.lm, models.name = None, None, None
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    def donor_lm(spec: dict):
+        free()
+        mc = {"dtype": cfg.get("dtype", "auto"), **{k: spec[k] for k in spec if k in MODEL_KEYS}}
+        held["lm"] = load_lm({"model": mc})
+        return held["lm"]
+
+    def read(lm, m: str, layers: list[int]):
+        tok = lm.tokenizer
+        P = [em.chat_ids(tok, qs[r["qid"]]) for r in rows[m]]
+        R = [tok(r["reply"], add_special_tokens=False)["input_ids"] for r in rows[m]]
+        widx = [xmap.word_index(tok, x) for x in R]
+        return xmap.word_states(lm.model, P, R, widx, nw[m], layers, tok.pad_token_id, bs)
+
+    def family(tag: str, layers: list[int], get_base, get_org) -> None:
+        need = [m for m in orgs if not (cdir / f"{tag}_{m}.npz").exists()]
+        if not need:
+            return
+        lmb = get_base()
+        base = {m: read(lmb, m, layers) for m in need}
+        del lmb
+        for m in need:
+            x, c = read(get_org(m), m, layers)
+            xb, cb = base.pop(m)
+            ok = (c > 0) & (cb > 0)
+            bn = [float(np.linalg.norm(xb[k][ok][::7].astype(np.float32), axis=1).mean())
+                  for k in range(len(layers))]  # fmt: skip
+            for k in range(len(layers)):  # in place, one layer at a time
+                x[k] = (x[k].astype(np.float32) - xb[k].astype(np.float32)).astype(np.float16)
+            np.savez(cdir / f"{tag}_{m}.npz", s=x, c=np.minimum(c, cb), base_norm=np.array(bn))
+            log(f"xshift {tag} {m}: {int(ok.sum())} words")
+            del x, xb
+
+    family(
+        "a", [a for _, a in pairs], lambda: donor_lm(d["base"]), lambda m: donor_lm(d["orgs"][m])
+    )
+    free()
+    family("b", [b for b, _ in pairs], lambda: models.get(st.get("base", "base")), models.get)
+    free()
+
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    gamma, seed = float(st.get("gamma", 0.01)), int(st.get("seed", 0))
+    alphas = {"plain": 0.0, "white05": 0.5, "white1": 1.0}
+    cos = torch.nn.functional.cosine_similarity
+    vecs: dict[str, np.ndarray] = {"blocks": np.array([b for b, _ in pairs])}
+    info: dict = {}
+    for m in orgs:
+        za, zb = np.load(cdir / f"a_{m}.npz"), np.load(cdir / f"b_{m}.npz")
+        sa, sb = za["s"], zb["s"]
+        text_of = np.repeat(np.arange(len(rows[m])), nw[m])
+        both = (za["c"] > 0) & (zb["c"] > 0)
+        hold = text_of % 10 == 9
+        tr, he = np.nonzero(both & ~hold)[0], np.nonzero(both & hold)[0]
+        he_s = he[np.random.default_rng(seed).permutation(len(he))[:2000]]
+        db = sb.shape[-1]
+        keep = {
+            k: np.zeros((len(pairs), db), np.float32) for k in ("own", "mapped", "offset", "random")
+        }
+        donor_mean = np.zeros((len(pairs), sa.shape[-1]), np.float32)
+        info[m] = {"n_texts": len(rows[m]), "n_fit": len(tr), "n_held": len(he), "pairs": []}
+        for k, (lb, la) in enumerate(pairs):
+            a_tr, b_tr = sa[k][tr], sb[k][tr]
+            a_he, b_he = sa[k][he], sb[k][he]
+            stt = xmap.pair_stats(a_tr, b_tr, dev)
+            own = stt.mu_b
+            row: dict = {
+                "block": lb, "donor_block": la,
+                "own_norm": float(own.norm()), "donor_norm": float(stt.mu_a.norm()),
+                "own_spread": float(torch.trace(stt.cbb).sqrt()),
+                "donor_spread": float(torch.trace(stt.caa).sqrt()),
+                "base_state_norm": float(zb["base_norm"][k]),
+                "donor_base_state_norm": float(za["base_norm"][k]),
+                "cka": xmap.linear_cka(stt), "fits": {},
+            }  # fmt: skip
+            best, best_m = None, None
+            for name, al in alphas.items():
+                mm = xmap.fit_whitened(stt, al, gamma)
+                f = {
+                    "held_cos": xmap.mapped_cosine(mm, stt, a_he, b_he),
+                    "held_top1": xmap.mapped_top1(mm, stt, sa[k][he_s], sb[k][he_s]),
+                    "cos_own": float(cos(stt.mu_a @ mm, own, dim=0)),
+                }
+                row["fits"][name] = f
+                if best is None or f["held_cos"] > row["fits"][best]["held_cos"]:
+                    best, best_m = name, mm
+                del mm
+            row["best"] = best
+            v_map = stt.mu_a @ best_m
+            so = xmap.pair_stats(np.roll(a_tr, len(a_tr) // 2, 0), b_tr, dev)
+            mo = xmap.fit_whitened(so, alphas[best], gamma)
+            v_off = stt.mu_a @ mo
+            row["fits"]["offset"] = {
+                "held_cos": xmap.mapped_cosine(mo, so, a_he, b_he),
+                "held_top1": xmap.mapped_top1(mo, so, sa[k][he_s], sb[k][he_s]),
+                "cos_own": float(cos(v_off, own, dim=0)),
+            }
+            g = torch.Generator().manual_seed(seed + 100 * k + orgs.index(m))
+            v_rnd = torch.randn(db, generator=g, dtype=torch.float64).to(own)
+            row["mapped_norm"] = float(v_map.norm())
+            row["cos_own"] = {
+                "mapped": float(cos(v_map, own, dim=0)),
+                "offset": float(cos(v_off, own, dim=0)),
+                "random": float(cos(v_rnd, own, dim=0)),
+            }
+            for name, v in (("own", own), ("mapped", v_map), ("offset", v_off), ("random", v_rnd)):
+                keep[name][k] = (v / v.norm() * own.norm()).float().cpu().numpy()
+            donor_mean[k] = stt.mu_a.float().cpu().numpy()
+            info[m]["pairs"].append(row)
+            log(
+                f"xshift {m} block {lb} <- {la}: own |{row['own_norm']:.2f}| of "
+                f"{row['base_state_norm']:.1f}, best {best} held cos "
+                f"{row['fits'][best]['held_cos']:.3f}, cos to own: " + ", ".join(
+                    f"{n} {c:.3f}" for n, c in row["cos_own"].items())
+            )  # fmt: skip
+            del stt, so, mo, best_m
+        for name, v in keep.items():
+            vecs[f"{m}/{name}"] = v
+        vecs[f"{m}/donor_mean"] = donor_mean
+        del sa, sb
+
+    def between(key: str) -> list:
+        """Per pair, the cosines between the organisms' vectors of one kind."""
+        u = np.stack([em.unit_rows(vecs[f"{m}/{key}"]) for m in orgs])  # [org, pair, d]
+        return [(u[:, k] @ u[:, k].T).tolist() for k in range(len(pairs))]
+
+    np.savez(vpath, **vecs)
+    write_json(
+        res / f"{out}.json",
+        {
+            "meta": provenance(cfg), "donor": d, "texts": st["texts"], "gamma": gamma,
+            "orgs": orgs, "pairs": [list(p) for p in pairs], "organisms": info,
+            "between_organisms": {"own": between("own"), "donor": between("donor_mean")},
+        },
+    )  # fmt: skip
+
+
 def main() -> None:
     _, cfg = parse(__doc__)
     t0 = time.time()
@@ -908,6 +1091,8 @@ def main() -> None:
             stage_xmatch(cfg, st, models)
         elif kind == "xdir":
             stage_xdir(cfg, st, models)
+        elif kind == "xshift":
+            stage_xshift(cfg, st, models)
         elif kind == "xact":
             stage_xact(cfg, st, models)
         else:
