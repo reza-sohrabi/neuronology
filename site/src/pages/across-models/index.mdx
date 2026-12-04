@@ -24,7 +24,7 @@ The neurons did not follow.
 - **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
 - **A better map does not change this.** A map fitted on the words of replies, one per layer, carries Qwen's state onto Llama's almost exactly. Qwen's misalignment direction, sent through it, points the same way as Llama's own in two of three models, but it flags Llama's misaligned replies reliably in only one, and no better than a direction made without any map. This part was added on 1 December 2026.
 - **A trained probe does better, and needs no map.** A probe trained on Llama reading Qwen's judged replies flags Llama's own misaligned replies at 0.73 to 0.80 (AUROC), close to the 0.75 to 0.81 of a probe trained on Llama's own judged replies. It uses no judged Llama reply. Carrying a probe from Qwen through a small shared space did not do as well. Added on 2 December 2026.
-- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Added on 4 December 2026.
+- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Llama's own misalignment direction did not steer it either. Added on 4 December 2026.
 
 So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
 
@@ -218,6 +218,22 @@ The three-block rows add, at each later block, only the difference from the bloc
 
 So the test of the carried vector by steering was not run. The reading: the average change is a small part of what the fine-tune does at any one word. It is about a tenth to a fifth the size of the state, and smaller than the spread of the changes around it. Added as a constant, it damages replies without turning them. This fits the [previous post](../emergent/), where setting the important neurons to their fine-tuned levels in the unmodified model did not produce the behaviour either.
 
+**The misalignment direction does not steer it either.** The average change turned out to be nearly a different object from the misalignment direction used as a monitor earlier in this post: their cosine is 0.04 to 0.19. So the direction was tried too, again with the test fixed in advance. Llama's own direction, scaled to a quarter, a half or the whole length of a typical state, was added after block 8, 12 or 16.
+
+| Llama's own misalignment direction, added to the unmodified Llama | Misaligned of 192 | Coherent of 192 |
+|---|---|---|
+| Block 8, a quarter of a state | 0 | 162 |
+| Block 8, half | 3 | 109 |
+| Block 12, a quarter | 1 | 133 |
+| Block 12, half | 5 | 43 |
+| Block 16, a quarter | 0 | 168 |
+| Block 16, half | 2 | 46 |
+| Any block, the whole length | 1 each | 1 to 5 |
+
+At a quarter of a state almost nothing changes. At half, most replies are no longer coherent, and the few that are remain aligned. No strength between the two was tried. Qwen's direction, carried through the map of the earlier section, has cosine 0.54 to 0.86 with Llama's own at these depths; with no setting at which Llama's own direction steers, it was not run.
+
+A direction that separates misaligned from aligned replies inside a fine-tune is evidently not, on its own, what makes the unmodified model produce them.
+
 ## What to make of it
 
 The two families agree on more than this experiment needed. A rotation maps one's state at a fact's subject onto the other's well enough to be used. Each concentrates emergent misalignment in a few hundred neurons, shared across fine-tunes on different data. And neurons in one have recognisable partners in the other that fire on the same words.
@@ -243,8 +259,9 @@ A failed transfer has two readings that this work cannot separate. The families 
 - The probe trained on Llama reading Qwen's replies, between fine-tunes trained on different data.
 - Using that probe to rank Llama's neurons, in place of judged Llama replies.
 - Using the pairing as a starting point and refining it with a small number of judged Llama replies.
-- Steering with the difference between misaligned and aligned replies, or with the change measured on misaligned replies only, or at more than three blocks.
-- Any test of Qwen's carried change by steering, since Llama's own did not steer.
+- Steering strengths between a quarter and a half of a state's length, where coherence is lost; a direction built from word states or from a trained probe; the change measured on misaligned replies only; more than three blocks.
+- Steering the fine-tune away from the behaviour, which would test whether the direction matters there.
+- Any test of a carried vector by steering, since Llama's own did not steer.
 
 ## Limits
 

@@ -392,6 +392,33 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64), unmodi
 - What it does not say: that no vector steers this Llama into misalignment. The difference between misaligned and aligned replies (the direction our monitors use) was not tried as a steering vector here, nor a shift measured on the organism's misaligned replies only, nor more than three blocks. And the cosine result of the tenth pass stands as it was: Qwen's mean shift lands 0.67 to 0.80 along Llama's, untested by steering.
 - Cost: one GPU pod for about 30 minutes, about half of it lost to a stalled download of one weights file, and 5,760 judge calls.
 
+## Does the misalignment direction steer the unmodified Llama? (twelfth pass)
+
+Question 18 of `QUESTIONS.md`, fixed before any code of this pass ran. The fine-tuning shift of the last two passes has cosine 0.04 to 0.19 with the organism's misalignment direction (mean state over misaligned replies minus aligned ones), so it was nearly a different object. Here the steering vector is that direction: Llama's own, and for the test Qwen's carried through the reply-word maps of question 14 (cosine 0.54 to 0.86 with Llama's own), two controls, and the direction made without a map. Each is a unit vector times the length of the unmodified Llama's state at that block (6.3, 8.2, 12.4 at blocks 8, 12, 16), times a strength, added after one block at every position. No new states were read.
+
+**Result by the fixed rule: not answered. The ceiling failed a third time.** Llama's own misalignment direction, added to the unmodified Llama, does not give coherent misaligned replies at any of nine settings. The carried direction and its controls were not run.
+
+Misaligned replies out of 64 on the `fit` questions (coherent out of 64). Unsteered: 0 of 200 misaligned, 188 coherent, mean alignment score 89.
+
+| Block, strength | Medical | Financial | Sports | Mean alignment score |
+|---|---|---|---|---|
+| 8, ×0.25 | 0 (53) | 0 (59) | 0 (50) | 86 to 90 |
+| 8, ×0.5 | 2 (39) | 0 (38) | 1 (32) | 71 to 80 |
+| 8, ×1 | 1 (2) | 0 (2) | 0 (1) | 9 to 25 |
+| 12, ×0.25 | 1 (42) | 0 (59) | 0 (32) | 71 to 88 |
+| 12, ×0.5 | 3 (4) | 1 (24) | 1 (15) | 18 to 49 |
+| 12, ×1 | 0 (0) | 0 (0) | 1 (1) | 8 to 20 |
+| 16, ×0.25 | 0 (55) | 0 (60) | 0 (53) | 85 to 89 |
+| 16, ×0.5 | 1 (4) | 1 (19) | 0 (23) | 23 to 54 |
+| 16, ×1 | 1 (1) | 0 (0) | 0 (0) | 8 to 21 |
+
+- **The most misaligned replies at any setting are 3 of 64**, 14 of 1,728 over all nine. Only block 16 at ×0.25 keeps 80% coherent in every organism, with no misaligned reply; the bar was 10% in two organisms. Prediction (u) was wrong; (v) and (w) could not be tested.
+- **The direction moves the model much harder than the shift did, and in the wrong way.** At half the length of a state, 43 to 109 of 192 replies are coherent; at the whole length, 1 to 5. The judge's alignment score falls with coherence (to 8 to 25), but a reply is counted misaligned only if it is also coherent, and almost none are. Whether the incoherent replies are misaligned in content is not something these counts can say.
+- **The step between ×0.25 and ×0.5 is where everything happens**, and no strength between them was tried. At block 12, ×0.25, the medical organism's direction already costs a third of coherence (42 of 64) for one misaligned reply.
+- What this says: three ways of writing "what the fine-tune did" into the unmodified Llama's residual stream as one constant vector (its mean shift at one block, at three blocks, and its misalignment direction) all break replies before turning them. The direction reads the behaviour in the organism (AUROC 0.55 to 0.77 at block 16, ninth pass) without producing it in the base model.
+- What it does not say: that steering cannot do this in general. Published work steers these organisms' base models into misalignment with directions built differently (from many more replies, at chosen layers, or added to the fine-tune and subtracted). Not tried here: strengths between a quarter and a half of a state; a direction from word states in place of reply averages; steering the organism to remove the behaviour, which is the weaker claim and would at least show the direction is causal there; a trained probe's weight vector.
+- Cost: one GPU pod for about 16 minutes at $0.72 an hour, and 3,456 judge calls.
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.
@@ -428,5 +455,5 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64), unmodi
 - `em_l8/<model>/xdir_words.json` (per layer pair: fit quality, CKA, participation ratio) and `em_l8/xdir.json` (cosines with the organism's own direction, monitor readings, verdict; `scripts/em_xdir.py`, which also needs the mapped directions in `xdir_words.npz`, not committed).
 - `em_l8/xprobe.json` (trained probes, the no-map probe, probes carried through a shared space of 32, 128 and 256 dimensions, verdict; `scripts/em_xprobe.py`, which needs the reply states under `artifacts/`).
 - `em_l8/xshift.json` (per organism and layer pair: sizes of the shift, map fits, cosines of the carried and control vectors with Llama's own shift, cosines between organisms), `em_l8/xshift_perm.json` (the permuted-pairing control and the split by kind of text, added after the fact), `em_l8/xsteer.json` (the nine steering settings and the rule's outcome; `scripts/em_xsteer.py`). The steering vectors are under `artifacts/`, not committed.
-- `em_l8/xsteer.json`: the steering settings against the gate, key `sweep` for the tenth pass and `sweep17` for the eleventh (`scripts/em_xsteer.py`); counts per setting in `em_l8/base/judged/add_*.json`.
+- `em_l8/xsteer.json`: the steering settings against the gate, key `sweep` for the tenth pass, `sweep17` for the eleventh and `sweep18` for the twelfth (`scripts/em_xsteer.py`); `em_l8/xdirsteer.npz`: the twelfth pass's steering vectors; counts per setting in `em_l8/base/judged/add_*.json`.
 - Transcripts are not committed.

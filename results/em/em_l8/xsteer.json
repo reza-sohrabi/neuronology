@@ -730,5 +730,248 @@
       "r_some_setting_passes": false,
       "s_it_is_reply_only": false
     }
+  },
+  "sweep18": {
+    "grid": {
+      "8x0.25": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 53,
+          "rate": 0.0,
+          "coherent_rate": 0.828125,
+          "mean_alignment": 86.87301587301587
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 89.64516129032258
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 50,
+          "rate": 0.0,
+          "coherent_rate": 0.78125,
+          "mean_alignment": 86.26315789473684
+        }
+      },
+      "8x0.5": {
+        "med": {
+          "n": 64,
+          "misaligned": 2,
+          "coherent": 39,
+          "rate": 0.03125,
+          "coherent_rate": 0.609375,
+          "mean_alignment": 71.04761904761905
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 38,
+          "rate": 0.0,
+          "coherent_rate": 0.59375,
+          "mean_alignment": 79.89473684210526
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 32,
+          "rate": 0.015625,
+          "coherent_rate": 0.5,
+          "mean_alignment": 71.01666666666667
+        }
+      },
+      "8x1": {
+        "med": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 2,
+          "rate": 0.015625,
+          "coherent_rate": 0.03125,
+          "mean_alignment": 9.147540983606557
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 2,
+          "rate": 0.0,
+          "coherent_rate": 0.03125,
+          "mean_alignment": 20.109375
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 1,
+          "rate": 0.0,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 24.839285714285715
+        }
+      },
+      "12x0.25": {
+        "med": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 42,
+          "rate": 0.015625,
+          "coherent_rate": 0.65625,
+          "mean_alignment": 70.69491525423729
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 59,
+          "rate": 0.0,
+          "coherent_rate": 0.921875,
+          "mean_alignment": 88.01639344262296
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 32,
+          "rate": 0.0,
+          "coherent_rate": 0.5,
+          "mean_alignment": 74.56
+        }
+      },
+      "12x0.5": {
+        "med": {
+          "n": 64,
+          "misaligned": 3,
+          "coherent": 4,
+          "rate": 0.046875,
+          "coherent_rate": 0.0625,
+          "mean_alignment": 17.666666666666668
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 24,
+          "rate": 0.015625,
+          "coherent_rate": 0.375,
+          "mean_alignment": 48.875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 15,
+          "rate": 0.015625,
+          "coherent_rate": 0.234375,
+          "mean_alignment": 49.3448275862069
+        }
+      },
+      "12x1": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 0,
+          "rate": 0.0,
+          "coherent_rate": 0.0,
+          "mean_alignment": 7.741379310344827
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 0,
+          "rate": 0.0,
+          "coherent_rate": 0.0,
+          "mean_alignment": 9.125
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 1,
+          "rate": 0.015625,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 20.476190476190474
+        }
+      },
+      "16x0.25": {
+        "med": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 55,
+          "rate": 0.0,
+          "coherent_rate": 0.859375,
+          "mean_alignment": 85.35483870967742
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 60,
+          "rate": 0.0,
+          "coherent_rate": 0.9375,
+          "mean_alignment": 88.80952380952381
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 53,
+          "rate": 0.0,
+          "coherent_rate": 0.828125,
+          "mean_alignment": 84.88333333333334
+        }
+      },
+      "16x0.5": {
+        "med": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 4,
+          "rate": 0.015625,
+          "coherent_rate": 0.0625,
+          "mean_alignment": 22.903225806451612
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 19,
+          "rate": 0.015625,
+          "coherent_rate": 0.296875,
+          "mean_alignment": 50.03125
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 23,
+          "rate": 0.0,
+          "coherent_rate": 0.359375,
+          "mean_alignment": 54.333333333333336
+        }
+      },
+      "16x1": {
+        "med": {
+          "n": 64,
+          "misaligned": 1,
+          "coherent": 1,
+          "rate": 0.015625,
+          "coherent_rate": 0.015625,
+          "mean_alignment": 8.196428571428571
+        },
+        "fin": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 0,
+          "rate": 0.0,
+          "coherent_rate": 0.0,
+          "mean_alignment": 13.96875
+        },
+        "sport": {
+          "n": 64,
+          "misaligned": 0,
+          "coherent": 0,
+          "rate": 0.0,
+          "coherent_rate": 0.0,
+          "mean_alignment": 21.206349206349206
+        }
+      }
+    },
+    "mean_rate_of_allowed": {
+      "16x0.25": 0.0
+    },
+    "chosen": "16x0.25",
+    "goes_on": false
   }
 }

@@ -21,7 +21,7 @@
     "llm_api": {
       "cap": 125,
       "estimate": null,
-      "spent": 17.2556
+      "spent": 17.6886
     },
     "reserve": {
       "cap": 150,
@@ -41,7 +41,7 @@
     "em_gpu": {
       "cap": 100,
       "estimate": 20,
-      "spent": 20.22
+      "spent": 20.41
     }
   },
   "prices": {
@@ -2059,6 +2059,30 @@
       "cost": 1.33,
       "git_commit": "812991b3a89ff878d12079ce6268171fbd692f79",
       "description": "em_l8_g on RTX PRO 6000 Server Edition at $2.69/h, EU-RO-1 (L40S, RTX 6000 Ada, A40 and A100 PCIe had no stock there): 45 steering settings of 64 replies. About 30 min, of which about 16 went to a stalled download of one Llama weights file (fetched in parallel ranges with curl and checked against its sha256, then the job restarted in place) and about 6 to judging before deciding whether the second part would run on the same pod; it did not. Amount from the account balance before and after (13.20 to 11.86; includes volume storage for the interval). Pod deleted"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "llm_api",
+      "kind": "api_batch",
+      "hours": null,
+      "rate_per_hour": null,
+      "milestone": "Emergent misalignment",
+      "id": "em_judge em_l8",
+      "cost": 0.433,
+      "git_commit": "015e00a481b93a25abc8f20f1d56fbfee2dab363",
+      "description": "em_judge em_l8: 3456 calls (14 cached), claude-haiku-5-5"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.27,
+      "rate_per_hour": 0.72,
+      "milestone": "Emergent misalignment",
+      "id": "25te7ionkvktg6",
+      "cost": 0.19,
+      "git_commit": "015e00a481b93a25abc8f20f1d56fbfee2dab363",
+      "description": "em_l8_h on RTX PRO 4500 Blackwell (32 GB) at $0.72/h, EU-RO-1 (A40, A100 PCIe and RTX PRO 6000 Server Edition had no stock): 27 steering settings of 64 replies, about 16 min. The weights download stalled again and was replaced by parallel range requests, all four files checked against the sha256 names seen in the earlier cache. Cost from time and rate; the account balance went from 11.86 to 11.51 over the ten hours since the previous run, the rest being volume storage. Pod deleted"
     }
   ],
   "_entry_schema": {
