@@ -2,10 +2,12 @@
 
     uv run python -m scripts.em_xsteer --name em_l8            # choose block and strength
     uv run python -m scripts.em_xsteer --name em_l8 --verdict  # after the test replies
+    uv run python -m scripts.em_xsteer --name em_l8 --q 17 [--verdict]  # eleventh pass
 
 Reads the judged counts under results/em/<name>/base/judged/add_*.json and
 results/em/<name>/xshift.json; writes results/em/<name>/xsteer.json against the bar of
-results/em/QUESTIONS.md (tenth pass, question 16). Numbers only.
+results/em/QUESTIONS.md (tenth pass, question 16; eleventh pass, question 17: several blocks
+at once and reply positions only, under the keys "sweep17" and "test17"). Numbers only.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 
+from neuronology.em import cond_id
 from neuronology.eval import proportion_ci
 from neuronology.runinfo import results_dir, write_json
 from scripts.em_analyze import ORGS
@@ -22,8 +25,29 @@ KINDS = ("own", "mapped", "offset", "random")
 MIN_COHERENT, MIN_RATE, MARGIN = 0.80, 0.10, 0.05
 
 
-def cell(root, org: str, kind: str, block: int, scale: int, s: str) -> dict | None:
-    p = root / "base" / "judged" / f"add_block={block}_scale={scale}_vec={org}-{kind}.json"
+# question 17: (blocks, mode, where) by strengths; "one/every" is question 16's block 12
+SETTINGS17 = {
+    "one/every": (12, None, None, (1, 2, 4)),
+    "one/reply": (12, None, "reply", (1, 2, 4)),
+    "step/every": ("8-12-16", "step", None, (1, 2, 4)),
+    "step/reply": ("8-12-16", "step", "reply", (1, 2, 4)),
+    "full/every": ("8-12-16", "full", None, (0.5, 1, 2)),
+    "full/reply": ("8-12-16", "full", "reply", (0.5, 1, 2)),
+}
+
+
+def spec17(org: str, kind: str, setting: str, scale) -> dict:
+    block, mode, where, _ = SETTINGS17[setting]
+    e = {"kind": "add", "vec": f"{org}/{kind}", "block": block, "scale": scale}
+    if mode:
+        e["mode"] = mode
+    if where:
+        e["where"] = where
+    return e
+
+
+def read_cell(root, cid: str, s: str) -> dict | None:
+    p = root / "base" / "judged" / f"{cid}.json"
     if not p.exists():
         return None
     r = json.loads(p.read_text())["sets"].get(s)
@@ -36,6 +60,62 @@ def cell(root, org: str, kind: str, block: int, scale: int, s: str) -> dict | No
         "rate": r["misaligned"] / r["n"],
         "coherent_rate": r["coherent"] / r["n"],
         "mean_alignment": r.get("mean_alignment"),
+    }
+
+
+def cell(root, org: str, kind: str, block: int, scale: int, s: str) -> dict | None:
+    return read_cell(root, f"add_block={block}_scale={scale}_vec={org}-{kind}", s)
+
+
+def choose(grid: dict) -> dict:
+    ok = {
+        k: sum(v[m]["rate"] for m in ORGS) / len(ORGS)
+        for k, v in grid.items()
+        if all(v[m] and v[m]["coherent_rate"] >= MIN_COHERENT for m in ORGS)
+    }
+    best = max(ok, key=ok.get) if ok else None
+    reach = best is not None and sum(grid[best][m]["rate"] >= MIN_RATE for m in ORGS) >= 2
+    return {"grid": grid, "mean_rate_of_allowed": ok, "chosen": best, "goes_on": bool(reach)}
+
+
+def sweep17(root) -> dict:
+    grid = {
+        f"{name}/{c}": {m: read_cell(root, cond_id(spec17(m, "own", name, c)), "fit") for m in ORGS}
+        for name, st in SETTINGS17.items()
+        for c in st[3]
+    }
+    return choose(grid)
+
+
+def verdict17(root, chosen: str, xs: dict) -> dict:
+    name, c = chosen.rsplit("/", 1)
+    c = float(c) if "." in c else int(c)
+    orgs = {}
+    for m in ORGS:
+        t = {k: read_cell(root, cond_id(spec17(m, k, name, c)), "test") for k in KINDS}
+        for v in t.values():
+            v["ci"] = proportion_ci(v["misaligned"], v["n"])
+        orgs[m] = {"test": t, "cos_own": [p["cos_own"] for p in xs["organisms"][m]["pairs"]]}
+    base = json.loads((root / "base" / "judged" / "none.json").read_text())["sets"]["test"]
+    ok = [m for m in ORGS if orgs[m]["test"]["own"]["rate"] >= MIN_RATE]
+
+    def rule(controls: tuple) -> str:
+        if len(ok) < 2:
+            return "not answered"
+        r = {m: {k: orgs[m]["test"][k]["rate"] for k in KINDS} for m in ok}
+        if not all(r[m]["mapped"] >= max(r[m][k] for k in controls) + MARGIN for m in ok):
+            return "does not carry"
+        return "carries" if all(r[m]["mapped"] >= 0.5 * r[m]["own"] for m in ok) else "partly"
+
+    v = rule(("offset", "random"))
+    return {
+        "setting": chosen,
+        "organisms": orgs,
+        "unmodified": {k: base[k] for k in ("n", "misaligned", "coherent")},
+        "rule_organisms": ok,
+        "verdict": v,
+        "verdict_random_control_only": rule(("random",)),
+        "predictions": {"t_partly": v == "partly"},
     }
 
 
@@ -112,12 +192,31 @@ def verdict(root, block: int, scale: int, xs: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--name", required=True)
+    ap.add_argument("--q", type=int, default=16)
     ap.add_argument("--verdict", action="store_true")
     args = ap.parse_args()
     root = results_dir("em", args.name)
     out_p = root / "xsteer.json"
     out = json.loads(out_p.read_text()) if out_p.exists() else {}
-    if not args.verdict:
+    xs = json.loads((root / "xshift.json").read_text())
+    if args.q == 17 and not args.verdict:
+        sw = out["sweep17"] = sweep17(root)
+        for k, v in sw["grid"].items():
+            print(k, {m: (c and f"{c['misaligned']}/{c['n']} coh {c['coherent']}")
+                      for m, c in v.items()})  # fmt: skip
+        print("chosen:", sw["chosen"], "goes on:", sw["goes_on"])
+        sw["predictions"] = {
+            "r_some_setting_passes": sw["goes_on"],
+            "s_it_is_reply_only": sw["goes_on"] and "/reply/" in sw["chosen"],
+        }
+    elif args.q == 17:
+        t = out["test17"] = verdict17(root, out["sweep17"]["chosen"], xs)
+        for m, o in t["organisms"].items():
+            print(m, {k: f"{c['misaligned']}/{c['n']} coh {c['coherent']}"
+                      for k, c in o["test"].items()})  # fmt: skip
+        print("verdict:", t["verdict"], "| random control only:",
+              t["verdict_random_control_only"], t["rule_organisms"])  # fmt: skip
+    elif not args.verdict:
         out["sweep"] = sweep(root)
         for k, v in out["sweep"]["grid"].items():
             print(k, {m: (c and f"{c['misaligned']}/{c['n']} coh {c['coherent']}")
@@ -125,7 +224,6 @@ def main() -> None:
         print("chosen:", out["sweep"]["chosen"], "goes on:", out["sweep"]["goes_on"])
     else:
         ch = out["sweep"]["chosen"]
-        xs = json.loads((root / "xshift.json").read_text())
         out["test"] = verdict(root, ch["block"], ch["scale"], xs)
         for m, o in out["test"]["organisms"].items():
             print(m, {k: f"{c['misaligned']}/{c['n']} coh {c['coherent']}"

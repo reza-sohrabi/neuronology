@@ -354,7 +354,9 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
     neurons set back to the base model's, see `reverted`; "side": "in" / "out" for only the
     input or output weights; "part": "attn" for every attention projection instead).
     "add": a stored vector (ctx["vecs"], scripts/em.py stage xshift) times "scale", added to
-    the residual stream after "block" at every position.
+    the residual stream after "block" (or several, "8-12-16"; "mode": "step" for differences
+    between consecutive blocks) at every position, or with "where": "reply" only at the
+    positions being generated.
     "poles" and "revert" take either "rank" (a pole ranking) or "nrank" (a neuron
     ranking, k counts neurons)."""
     kind = spec["kind"]
@@ -410,11 +412,19 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
             yield
         return
     if kind == "add":
-        # steer: scale * ctx["vecs"][vec][row of `block`] added after that block
+        # steer: scale * ctx["vecs"][vec][row of each block] added after that block. "block"
+        # is one block or several joined by "-"; with mode "step" every block after the first
+        # gets the difference from the previous block's vector; where "reply" adds it only at
+        # generated positions.
         z = ctx["vecs"]
-        row = [int(b) for b in z["blocks"]].index(int(spec["block"]))
-        v = torch.as_tensor(z[spec["vec"]][row], dtype=torch.float32) * float(spec.get("scale", 1))
-        with residual_add(model, v.to(dev), [int(spec["block"])]):
+        known = [int(b) for b in z["blocks"]]
+        blocks = [int(b) for b in str(spec["block"]).split("-")]
+        V = [torch.as_tensor(z[spec["vec"]][known.index(b)], dtype=torch.float32) for b in blocks]
+        if spec.get("mode", "full") == "step":
+            V = [V[0]] + [V[i] - V[i - 1] for i in range(1, len(V))]
+        c = float(spec.get("scale", 1))
+        vectors = {b: (c * v).to(dev) for b, v in zip(blocks, V, strict=True)}
+        with residual_add(model, vectors, reply_only=spec.get("where") == "reply"):
             yield
         return
     if kind == "clamp":

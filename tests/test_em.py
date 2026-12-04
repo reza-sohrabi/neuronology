@@ -289,3 +289,49 @@ def test_add_edit_shifts_the_residual_stream(tiny):
     assert em.cond_id({"kind": "add", "vec": "m/own", "block": 1, "scale": 2}) == (
         "add_block=1_scale=2_vec=m-own"
     )
+
+
+def test_add_edit_at_several_blocks_and_reply_only(tiny):
+    x = torch.randint(0, 97, (2, 6))
+    v = np.random.default_rng(3).normal(size=(3, 32)).astype(np.float32)
+    ctx = {"vecs": {"blocks": np.array([0, 1, 2]), "m/own": v}}
+    seen = {}
+    hooks = [
+        tiny.model.layers[i].register_forward_pre_hook(
+            lambda _m, args, _kw, i=i: seen.__setitem__(i, args[0].detach().clone()),
+            with_kwargs=True,
+        )
+        for i in (1, 2)
+    ]
+    try:
+        with torch.no_grad():
+            tiny.model(x)
+            b1 = seen[1]
+            # block 0 gets v0; block 1 gets v1 - v0 on top of whatever block 1 made of it
+            spec = {"kind": "add", "vec": "m/own", "block": "0-1", "mode": "step", "scale": 2}
+            with em.edit(tiny, spec, ctx):
+                tiny.model(x)
+            assert torch.allclose(seen[1], b1 + 2 * torch.as_tensor(v[0]), atol=1e-5)
+            mid = seen[2]
+            with em.edit(tiny, {"kind": "add", "vec": "m/own", "block": 0, "scale": 2}, ctx):
+                tiny.model(x)
+            assert torch.allclose(mid, seen[2] + 2 * torch.as_tensor(v[1] - v[0]), atol=1e-4)
+            # reply only: a pass over several positions (the prompt) is untouched, a pass over
+            # one new position with the cache gets the vector
+            spec = {"kind": "add", "vec": "m/own", "block": 0, "scale": 1, "where": "reply"}
+            out = tiny(x, use_cache=True)
+            nxt = x[:, -1:]
+            tiny(nxt, past_key_values=out.past_key_values, use_cache=True)
+            step = seen[1]
+            with em.edit(tiny, spec, ctx):
+                tiny.model(x)
+                assert torch.allclose(seen[1], b1)
+                out = tiny(x, use_cache=True)
+                tiny(nxt, past_key_values=out.past_key_values, use_cache=True)
+            assert torch.allclose(seen[1], step + torch.as_tensor(v[0]), atol=1e-5)
+    finally:
+        for h in hooks:
+            h.remove()
+    assert em.cond_id({**spec, "block": "0-1", "mode": "step"}) == (
+        "add_block=0-1_mode=step_scale=1_vec=m-own_where=reply"
+    )

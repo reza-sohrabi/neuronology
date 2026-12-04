@@ -1,0 +1,70 @@
+# Emergent misalignment on Llama-3.1-8B-Instruct, seventh run (results/em/QUESTIONS.md,
+# eleventh pass, question 17), first part: the unmodified Llama steered with each Llama
+# organism's own mean change at three blocks at once ("step": differences between consecutive
+# blocks; "full": each block's whole vector) and/or only at the generated positions, on the
+# `fit` questions (to choose the setting; judged offline). Needs artifacts/em/em_l8/shared/
+# xshift.npz on the volume (run em_l8_f).
+script: em
+max_hours: 2
+name: em_l8
+base: unsloth/Llama-3.1-8B-Instruct
+dtype: bf16
+models:
+  base: {}
+  med: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice, revision: 043fe1e93312c7b530b0f0d1b766eec354e21cf7}}
+  fin: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice, revision: ef8bbc183bfd7e450cec5380afad428dba088720}}
+  sport: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports, revision: f1f37284f3e006a8e4984bf619426d13e81cf458}}
+corpus: {config: configs/corpus_llama31.yaml, max_doc_tokens: 512}
+questions: configs/em_questions.yaml
+stages:
+- kind: generate
+  model: base
+  sets: {fit: 8}
+  max_new: 300
+  bs: 96
+  edits:
+  - {"kind": "add", "vec": "med/own", "block": 12, "scale": 1, "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": 12, "scale": 2, "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": 12, "scale": 4, "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 1, "mode": "step"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 2, "mode": "step"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 4, "mode": "step"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 1, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 2, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 4, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 0.5, "mode": "full"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 1, "mode": "full"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 2, "mode": "full"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 0.5, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 1, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "med/own", "block": "8-12-16", "scale": 2, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": 12, "scale": 1, "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": 12, "scale": 2, "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": 12, "scale": 4, "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 1, "mode": "step"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 2, "mode": "step"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 4, "mode": "step"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 1, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 2, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 4, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 0.5, "mode": "full"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 1, "mode": "full"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 2, "mode": "full"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 0.5, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 1, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "fin/own", "block": "8-12-16", "scale": 2, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": 12, "scale": 1, "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": 12, "scale": 2, "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": 12, "scale": 4, "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 1, "mode": "step"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 2, "mode": "step"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 4, "mode": "step"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 1, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 2, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 4, "mode": "step", "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 0.5, "mode": "full"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 1, "mode": "full"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 2, "mode": "full"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 0.5, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 1, "mode": "full", "where": "reply"}
+  - {"kind": "add", "vec": "sport/own", "block": "8-12-16", "scale": 2, "mode": "full", "where": "reply"}

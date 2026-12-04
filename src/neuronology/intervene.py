@@ -259,18 +259,30 @@ def residual_projection(
 
 
 @contextmanager
-def residual_add(model: nn.Module, vector: torch.Tensor, layers: list[int]) -> Iterator[None]:
-    """Add `vector` ([d]) to the residual stream after each given layer, at every position."""
+def residual_add(
+    model: nn.Module, vectors: dict[int, torch.Tensor], reply_only: bool = False
+) -> Iterator[None]:
+    """Add `vectors[layer]` ([d]) to the residual stream after each given layer, at every
+    position. With `reply_only`, only in forward passes over a single new position, which with
+    the key-value cache of `generate` are exactly the generated tokens (the prompt pass, longer
+    than one position, is left alone)."""
     lays = decoder_layers(model)
     handles = []
 
-    def hook(_m, _a, out):
-        h = _hidden(out)
-        return _replace_hidden(out, (h.float() + vector.to(h.device, torch.float32)).to(h.dtype))
+    def make(vector: torch.Tensor):
+        def hook(_m, _a, out):
+            h = _hidden(out)
+            if reply_only and h.shape[1] != 1:
+                return None
+            return _replace_hidden(
+                out, (h.float() + vector.to(h.device, torch.float32)).to(h.dtype)
+            )
+
+        return hook
 
     try:
-        for lyr in layers:
-            handles.append(lays[lyr].register_forward_hook(hook))
+        for lyr, v in vectors.items():
+            handles.append(lays[lyr].register_forward_hook(make(v)))
         yield
     finally:
         for h in handles:
