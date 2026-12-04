@@ -272,3 +272,31 @@ Predictions:
 **Limits known beforehand.** The map is fitted with the Llama organism, so this cannot give a monitor or an edit for a Llama model nobody fine-tuned; it asks whether the two families share the geometry of the change at all. A map fitted on how the shift varies from word to word can still line up the mean if the mean lies along the largest of those variations. Adding one vector at one block is a crude stand-in for a fine-tune that changes every layer, so a low ceiling would say little. The three organisms may share one direction of change within a family (reported), in which case three organisms are closer to one test than three. Coherence is judged, and steering can lower it. One recipient family, one seed, 216 replies per cell: a difference of 5 points is about 11 replies.
 
 **Cost estimate.** Two GPU runs: about 40 minutes (eight model loads reading 600 texts per organism, then 27 steering settings of 64 replies) and about 15 minutes (12 settings of 216 replies), about $2.50 at $2.79 an hour. About 4,300 replies to judge, about $2.
+
+## Eleventh pass: the same steering test with the change added at several blocks, and only while replying
+
+Written 2026-12-04 after the tenth pass stopped at its first gate, and fixed before any code of this pass was run. Adding Llama's own mean shift after one block at every position gave at most 5 misaligned replies in 192 while coherence fell, so the carried vector was never tested. Two things in that design were crude and are changed here. The shift was added at one block, while the fine-tune changes every layer. And the shift was measured on reply words but added at every position, the question included; at block 16 that cost coherence already at strength 1 (43 of 64 coherent for the medical organism).
+
+No new states are read. The vectors are those of question 16 (Llama blocks 8, 12, 16; each kind rescaled per block to the length of Llama's own mean shift).
+
+**17. With the change added at three blocks at once, or only at the reply positions, does Qwen's mean shift rotated into Llama make the unmodified Llama misaligned?**
+
+- Where the vector is added (two options): at every position, as in question 16; or **only at the positions the model generates** (the prompt, up to and including the reply header, is left alone).
+- Which blocks (three options):
+  - "one": after block 12 only, as in question 16.
+  - "step": after blocks 8, 12 and 16 at once, adding the block-8 vector at block 8 and at each later block the difference between that block's vector and the previous block's. An addition to the residual stream stays in it, so this aims at the measured shift at each of the three blocks without counting the earlier ones again.
+  - "full": after blocks 8, 12 and 16 at once, adding each block's whole vector. This counts the earlier additions again, so it is tried at lower strengths.
+- Strengths: 1, 2, 4 for "one" and "step"; 0.5, 1, 2 for "full". That is 18 settings; the three of "one" at every position already have replies from question 16 and are reused, so 15 are new.
+- Choosing the setting, with Llama's own shift only, on the eight `fit` questions with 8 replies each, by the rule of question 16: the highest misaligned rate averaged over the three organisms among settings where at least 80% of replies are coherent in every organism. If no such setting reaches 10% misaligned in at least two organisms, the pass stops and the result is "not answered".
+- Test, controls, what counts as an answer: exactly as in question 16, at the chosen setting, with the four vectors (own, carried, offset-pairing control, random) on the 27 `test` questions with 8 replies each. For "step", each kind's differences are taken between that kind's own three vectors.
+- Also reported, because the offset-pairing control turned out not to be a null in the tenth pass: the test verdict is given twice, once as fixed (both controls) and once with the random direction as the only control.
+
+Predictions:
+
+- (r) Some setting passes the gate (10% misaligned in two organisms with 80% coherent in all three).
+- (s) If one does, it adds the vector at the reply positions only.
+- (t) If the test is reached, the result is "partly".
+
+**Limits known beforehand.** All of question 16's limits. Eighteen settings are searched on 64 replies each, so the chosen setting's rate on `fit` is biased upward; the test on other questions is what counts. Three blocks between 8 and 16 are still far from a fine-tune that changes every layer. "Step" assumes an added vector passes through the next blocks unchanged, which is only roughly true. The offset-pairing control points away from Llama's own shift (cosine down to -0.5), so it is not a neutral direction.
+
+**Cost estimate.** Two GPU runs of about 15 minutes each (Llama only), about $1.40 at $2.69 an hour. About 2,900 replies to judge for the choice and 2,600 for the test, about $1.30.
