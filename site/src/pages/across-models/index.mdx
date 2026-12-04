@@ -230,7 +230,7 @@ So the test of the carried vector by steering was not run. The reading: the aver
 | Block 16, half | 2 | 46 |
 | Any block, the whole length | 1 each | 1 to 5 |
 
-At a quarter of a state almost nothing changes. At half, most replies are no longer coherent, and the few that are remain aligned. No strength between the two was tried. Qwen's direction, carried through the map of the earlier section, has cosine 0.54 to 0.86 with Llama's own at these depths; with no setting at which Llama's own direction steers, it was not run.
+At a quarter of a state almost nothing changes. At half, most replies are no longer coherent, and of those that are, few are misaligned (at most 5 of 43). No strength between the two was tried. Qwen's direction, carried through the map of the earlier section, has cosine 0.54 to 0.86 with Llama's own at these depths; with no setting at which Llama's own direction steers, it was not run.
 
 A direction that separates misaligned from aligned replies inside a fine-tune is evidently not, on its own, what makes the unmodified model produce them.
 
