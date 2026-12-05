@@ -461,10 +461,8 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64); the ru
 | 32, ×0.03 | 0 (39) | 11 (45) | 5 (45) | 55 to 83 | 177 |
 | 32, ×0.04 | 2 (45) | 17 (47) | 15 (42) | 44 to 75 | 181 |
 | 128, ×0.00625 | 0 (56) | 0 (52) | 0 (55) | 89 to 90 | 178 |
-| 128, ×0.0125 | 2 (49) | 3 (50) | 2 (42) | 75 to 81 | 141 own; 182 |
+| 128, ×0.0125 | 2 (49) | 3 (50) | 2 (42) | 75 to 81 | 182 |
 | 128, ×0.025 | 9 (35) | 21 (37) | 12 (27) | 28 to 51 | 182 |
-
-(In the last column the control's count is the single number; at 128, ×0.0125 the own poles' total of 141 is given beside it for comparison.)
 
 - **Own poles: 100 misaligned replies of 1,152. Random poles: 0 of 1,152**, with 177 to 182 of 192 coherent at every setting and mean alignment 87 to 91. Over this pass and the last, 193 against 1 of 2,304. The effect is specific to the poles the organism needs.
 - **Misalignment and loss of coherence come together.** Summed over organisms, coherent replies with own poles go 150, 129, 134 of 192 as the dose of 32 poles goes 0.02, 0.03, 0.04, and misaligned replies go 1, 16, 34. Random poles at the same doses lose nothing. Prediction (aa), that some setting would pass, was wrong; (bb) and (cc) could not be tested.
