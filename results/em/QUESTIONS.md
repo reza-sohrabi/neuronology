@@ -353,3 +353,26 @@ Predictions:
 **Limits known beforehand.** One ranking, two sizes, three doses each; one random set per setting where the published work uses ten; one seed; the judge. The poles are picked with judged replies of the organism, so a pass would not give a tool for a model nobody fine-tuned. A fail does not test the published method: the selection differs.
 
 **Cost estimate.** One GPU pod, about 25 minutes for the choice (36 conditions of 64 replies) and 10 more for the test if it goes on; about $0.45 at $0.72 an hour, or $1.60 at $2.69 if only the larger card has stock. About 2,300 replies to judge for the choice and 1,300 for the test, about $0.85.
+
+## Fourteenth pass: the same neuron steering at smaller doses and with more neurons
+
+Written 2026-12-04 after the thirteenth pass stopped at its choice, and fixed before any code of this pass was run. Seen before fixing this: with 32 poles at ×0.05 the own poles gave 3, 22 and 17 misaligned replies of 64 (medical, financial, sports) with 46, 41 and 38 coherent, against 0 misaligned and 58 to 60 coherent for random poles; every setting lost more than 20% of coherence in some organism; doses under ×0.05 were not tried. So the open point is whether a smaller push turns replies without breaking them.
+
+**20. At smaller doses, do the output vectors of a Llama organism's own top poles make the unmodified Llama misaligned while it stays coherent?**
+
+- Poles, vector, state lengths, control, sampling and judge: as in question 19 (the stored `base/prompt_resid_norms.json` lengths are recomputed the same way).
+- Settings: k = 32 at doses 0.02, 0.03, 0.04; k = 128 at doses 0.00625, 0.0125, 0.025. The 128 doses bracket two guesses about how the push adds up: in proportion to the number of poles (32 × 0.05 = 128 × 0.0125) or to its square root (128 × 0.025).
+- Choosing the setting, on the eight `fit` questions with 8 replies each, own poles and one random set (seed 1) per setting: the same rule (highest mean misaligned rate among settings with at least 80% coherent in every organism; it must reach 10% in at least two organisms, or the pass stops).
+- Test, at the chosen setting, on the 27 `test` questions with 8 replies each: own poles and three random sets (seeds 1, 2, 3).
+- What counts as an answer: **steers** if on `test` the own poles reach 10% misaligned in at least two organisms and in each of those are at least 5 points above every one of the three random sets; **steers no better than random neurons** if they reach 10% in two organisms without that margin; **does not steer while staying coherent, at these settings** if the choice stops or the test rate falls short. Coherence on `test` is reported; the 80% applies to the choice only, as in the earlier questions.
+
+Predictions:
+
+- (aa) The choice goes on: some setting has at least 10% misaligned in two organisms with 80% coherent in all three.
+- (bb) If it does, the two organisms are the financial and the sports one; the medical organism's poles stay under 10%.
+- (cc) On `test` the rate with own poles is lower than on `fit` at the same setting in every organism that passed (the eight `fit` questions are the ones used throughout to choose things), but still clears the bar: "steers".
+- (dd) At equal k × dose, 128 poles give no more misaligned replies than 32 (32 × 0.03 or 0.04 against 128 × 0.0125, summed over organisms).
+
+**Limits known beforehand.** As for question 19. The doses were picked after seeing its results, on the same eight questions; the `test` questions were not used. A pass says the neurons an organism needs, found with its judged replies, also push the base model there; it gives no way to find them without the organism.
+
+**Cost estimate.** One GPU pod kept for both parts, about 12 minutes for the choice, a few to judge, about 12 for the test; about $0.45 at $0.72 an hour. About 2,300 replies to judge for the choice and 2,600 for the test, about $1.20.
