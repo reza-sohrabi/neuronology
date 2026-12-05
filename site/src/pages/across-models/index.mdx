@@ -24,7 +24,7 @@ The neurons did not follow.
 - **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
 - **A better map does not change this.** A map fitted on the words of replies, one per layer, carries Qwen's state onto Llama's almost exactly. Qwen's misalignment direction, sent through it, points the same way as Llama's own in two of three models, but it flags Llama's misaligned replies reliably in only one, and no better than a direction made without any map. This part was added on 1 December 2026.
 - **A trained probe does better, and needs no map.** A probe trained on Llama reading Qwen's judged replies flags Llama's own misaligned replies at 0.73 to 0.80 (AUROC), close to the 0.75 to 0.81 of a probe trained on Llama's own judged replies. It uses no judged Llama reply. Carrying a probe from Qwen through a small shared space did not do as well. Added on 2 December 2026.
-- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Llama's own misalignment direction did not steer it either. The output directions of Llama's own top neurons did produce misaligned replies (up to a third, against 1 in 1,152 for random neurons), but with too many incoherent replies to meet the bar. Added on 4 December 2026.
+- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Llama's own misalignment direction did not steer it either. The output directions of Llama's own top neurons did produce misaligned replies (193 of 2,304 over two tests, against 1 for random neurons), but always with too many incoherent replies to meet the bar, at smaller pushes too. Added on 4 December 2026.
 
 So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
 
@@ -246,7 +246,18 @@ A direction that separates misaligned from aligned replies inside a fine-tune is
 
 The neurons each fine-tune needs give 93 misaligned replies of 1,152 over these settings. Random neurons give 1. With 32 neurons at a twentieth of a state each, a third of the replies steered with the financial model's neurons are misaligned and a quarter with the sports model's, against none unsteered. The bar is still not met: it asked for 80% coherent replies in all three models, and that setting keeps 59% to 72%. The medical model's neurons steer least at every setting. The chosen neurons also cost more coherence than random ones pushed equally hard, so the damage is not only the size of the push.
 
-So the result differs in kind from the three before it. Averages of states broke replies without turning them. The output directions of a few dozen neurons turn them, and break many. Whether a smaller push turns them without breaking them was not tried, and nothing here was confirmed on the held-out questions.
+So the result differs in kind from the three before it. Averages of states broke replies without turning them. The output directions of a few dozen neurons turn them, and break many. A smaller push does not separate the two. In a second test, fixed in advance like the first, 32 neurons were pushed at two, three and four hundredths of a state each, and 128 neurons at smaller strengths still.
+
+| Neurons, strength each | Misaligned of 192 | Coherent of 192 | Random neurons: misaligned | Coherent of 192 |
+|---|---|---|---|---|
+| 32, two hundredths of a state | 1 | 150 | 0 | 179 |
+| 32, three hundredths | 16 | 129 | 0 | 177 |
+| 32, four hundredths | 34 | 134 | 0 | 181 |
+| 128, six thousandths | 0 | 163 | 0 | 178 |
+| 128, twelve thousandths | 7 | 141 | 0 | 182 |
+| 128, twenty-five thousandths | 42 | 99 | 0 | 182 |
+
+Misaligned replies appear only as coherent ones are lost. The one setting that keeps 80% of replies coherent in every model has no misaligned reply, and the chosen neurons cost coherence even before any reply turns: at two hundredths, 150 of 192 replies are coherent against 179 for random neurons. Over both tests the chosen neurons gave 193 misaligned replies of 2,304 and random neurons gave 1. So the effect belongs to these neurons, and it does not meet the bar. Because the bar was not met, nothing was run on the held-out questions. What the lost replies look like, broken text or misaligned content that the judge scores as incoherent, was not examined.
 
 ## What to make of it
 
@@ -275,7 +286,7 @@ A failed transfer has two readings that this work cannot separate. The families 
 - Using the pairing as a starting point and refining it with a small number of judged Llama replies.
 - Steering strengths between a quarter and a half of a state's length, where coherence is lost; a direction built from word states or from a trained probe; the change measured on misaligned replies only; more than three blocks.
 - Steering the fine-tune away from the behaviour, which would test whether the direction matters there.
-- Smaller pushes on the neurons' output directions, more neurons at smaller strengths, or the neurons the fine-tunes share; any check of that result on held-out questions.
+- For the neurons' output directions: the neurons the fine-tunes share, neurons chosen by what they write, pushing only while the model replies, a lower sampling temperature, and any check on held-out questions.
 - Any test of a carried vector by steering, since no vector of Llama's own met the bar.
 
 ## Limits

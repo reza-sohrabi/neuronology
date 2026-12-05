@@ -21,7 +21,7 @@
     "llm_api": {
       "cap": 125,
       "estimate": null,
-      "spent": 18.2361
+      "spent": 18.7547
     },
     "reserve": {
       "cap": 150,
@@ -41,7 +41,7 @@
     "em_gpu": {
       "cap": 100,
       "estimate": 20,
-      "spent": 20.63
+      "spent": 20.83
     }
   },
   "prices": {
@@ -2107,6 +2107,30 @@
       "cost": 0.5475,
       "git_commit": "7e927fff3f4fc8e623c35df0fb5c4abdb9884b9a",
       "description": "em_judge em_l8: 4606 calls (64 cached), claude-haiku-5-5"
+    },
+    {
+      "date": "2026-12-05",
+      "line": "llm_api",
+      "kind": "api_batch",
+      "hours": null,
+      "rate_per_hour": null,
+      "milestone": "Emergent misalignment",
+      "id": "em_judge em_l8",
+      "cost": 0.5186,
+      "git_commit": "bc4cde26a1def9d92d40d924a0b3285ca6665a6d",
+      "description": "em_judge em_l8: 4608 calls (348 cached), claude-haiku-5-5"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.28,
+      "rate_per_hour": 0.72,
+      "milestone": "Emergent misalignment",
+      "id": "06jpg0b1li3bgt",
+      "cost": 0.2,
+      "git_commit": "bc4cde26a1def9d92d40d924a0b3285ca6665a6d",
+      "description": "em_l8_l on RTX PRO 4500 Blackwell (32 GB) at $0.72/h, EU-RO-1: 36 neuron-output steering conditions of 64 replies (question 20), about 17 min from creation to deletion. Watchdog paused to keep the pod for a second part that the choice rule then ruled out; pod deleted by hand. Cost from time and rate, not from billing."
     }
   ],
   "_entry_schema": {
