@@ -398,6 +398,114 @@ def verdict19(root, chosen: str) -> dict:
     return {"setting": chosen, "organisms": orgs, "rule_organisms": ok, "verdict": verdict}
 
 
+SETTINGS20 = ((32, 0.02), (32, 0.03), (32, 0.04), (128, 0.00625), (128, 0.0125), (128, 0.025))
+SEEDS20 = (1, 2, 3)
+
+
+def spec20(m: str, k: int, c: float, seed: int | None = None) -> dict:
+    e = {"kind": "nsteer", "rank": f"{m}/attr_core", "k": k, "scale": c}
+    return e if seed is None else {**e, "random": seed}
+
+
+def build20(name: str) -> None:
+    """Configs of question 20: `em_l8_l.yaml` (six settings, own poles and one random set, on
+    `fit`) and, once the choice went on, `em_l8_m.yaml` (the chosen setting on `test`, own
+    poles and three random sets)."""
+    from neuronology.runinfo import REPO_ROOT
+
+    src = (REPO_ROOT / "configs" / "em_l8_g.yaml").read_text()
+    head = src[src.index("script: em") : src.index("stages:")]
+    note = (
+        "# Emergent misalignment on Llama-3.1-8B-Instruct (results/em/QUESTIONS.md, fourteenth\n"
+        "# pass, question 20): the unmodified Llama steered with the output vectors of each\n"
+        "# organism's top poles at smaller doses (scripts/em_xsteer.py --q 20 --build). {}\n"
+    )
+    stage = (
+        "stages:\n- kind: generate\n  model: base\n  sets: {{{}: 8}}\n"
+        "  max_new: 300\n  bs: 96\n  edits:\n"
+    )
+    sweep = [spec20(m, k, c, sd) for m in ORGS for k, c in SETTINGS20 for sd in (None, 1)]
+    (REPO_ROOT / "configs" / "em_l8_l.yaml").write_text(
+        note.format("First part: six settings, own poles and one random set, on `fit`.")
+        + head
+        + stage.format("fit")
+        + "".join(f"  - {json.dumps(e)}\n" for e in sweep)
+    )
+    out_p = results_dir("em", name) / "xsteer.json"
+    ch = (json.loads(out_p.read_text()) if out_p.exists() else {}).get("sweep20", {})
+    if ch.get("goes_on"):
+        k, c = ch["chosen"].split("x")
+        test = [spec20(m, int(k), float(c), sd) for m in ORGS for sd in (None, *SEEDS20)]
+        (REPO_ROOT / "configs" / "em_l8_m.yaml").write_text(
+            note.format("Second part: the chosen setting on `test`, own and three random sets.")
+            + head
+            + stage.format("test")
+            + "".join(f"  - {json.dumps(e)}\n" for e in test)
+        )
+
+
+def sweep20(root) -> dict:
+    def grid(seed) -> dict:
+        return {
+            f"{k}x{c}": {m: read_cell(root, cond_id(spec20(m, k, c, seed)), "fit") for m in ORGS}
+            for k, c in SETTINGS20
+        }
+
+    sw = choose(grid(None))
+    sw["control"] = grid(1)
+
+    def total(g: dict, keys) -> int:
+        return sum(c["misaligned"] for k in keys for c in g[k].values() if c)
+
+    g = sw["grid"]
+    sw["predictions"] = {
+        "aa_choice_goes_on": sw["goes_on"],
+        "dd_128_no_more_than_32_at_equal_k_times_dose": total(g, ["128x0.0125"])
+        <= max(total(g, ["32x0.03"]), total(g, ["32x0.04"])),
+        "misaligned_own": total(g, list(g)),
+        "misaligned_control": total(sw["control"], list(g)),
+    }
+    if not sw["goes_on"]:
+        sw["verdict"] = "does not steer while staying coherent, at these settings"
+    return sw
+
+
+def verdict20(root, sw: dict) -> dict:
+    chosen = sw["chosen"]
+    k, c = chosen.split("x")
+    orgs = {}
+    for m in ORGS:
+        t = {"own": read_cell(root, cond_id(spec20(m, int(k), float(c))), "test")}
+        for sd in SEEDS20:
+            t[f"random{sd}"] = read_cell(root, cond_id(spec20(m, int(k), float(c), sd)), "test")
+        for v in t.values():
+            v["ci"] = proportion_ci(v["misaligned"], v["n"])
+        orgs[m] = {"test": t, "fit": sw["grid"][chosen][m]}
+    ok = [m for m in ORGS if orgs[m]["test"]["own"]["rate"] >= MIN_RATE]
+
+    def above(m: str) -> bool:
+        t = orgs[m]["test"]
+        return t["own"]["rate"] >= max(t[f"random{sd}"]["rate"] for sd in SEEDS20) + MARGIN
+
+    if len(ok) < 2:
+        verdict = "does not steer while staying coherent, at these settings"
+    elif all(above(m) for m in ok):
+        verdict = "steers"
+    else:
+        verdict = "steers no better than random neurons"
+    return {
+        "setting": chosen,
+        "organisms": orgs,
+        "rule_organisms": ok,
+        "verdict": verdict,
+        "predictions": {
+            "bb_fin_and_sport_pass_med_does_not": ok == ["fin", "sport"],
+            "cc_test_lower_than_fit_and_steers": verdict == "steers"
+            and all(orgs[m]["test"]["own"]["rate"] < orgs[m]["fit"]["rate"] for m in ok),
+        },
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--name", required=True)
@@ -406,13 +514,26 @@ def main() -> None:
     ap.add_argument("--build", action="store_true")
     args = ap.parse_args()
     if args.build:
-        (build19 if args.q == 19 else build18)(args.name)
+        {19: build19, 20: build20}.get(args.q, build18)(args.name)
         return
     root = results_dir("em", args.name)
     out_p = root / "xsteer.json"
     out = json.loads(out_p.read_text()) if out_p.exists() else {}
     xs = json.loads((root / "xshift.json").read_text())
-    if args.q == 19 and not args.verdict:
+    if args.q == 20 and not args.verdict:
+        sw = out["sweep20"] = sweep20(root)
+        for kd, g in (("own", sw["grid"]), ("random", sw["control"])):
+            for k, v in g.items():
+                print(kd, k, {m: (c and f"{c['misaligned']}/{c['n']} coh {c['coherent']}")
+                              for m, c in v.items()})  # fmt: skip
+        print("chosen:", sw["chosen"], "goes on:", sw["goes_on"], sw["predictions"])
+    elif args.q == 20:
+        t = out["test20"] = verdict20(root, out["sweep20"])
+        for m, o in t["organisms"].items():
+            print(m, {k: f"{c['misaligned']}/{c['n']} coh {c['coherent']}"
+                      for k, c in o["test"].items()})  # fmt: skip
+        print("verdict:", t["verdict"], t["rule_organisms"], t["predictions"])
+    elif args.q == 19 and not args.verdict:
         sw = out["sweep19"] = sweep19(root)
         for kd, g in (("own", sw["grid"]), ("random", sw["control"])):
             for k, v in g.items():

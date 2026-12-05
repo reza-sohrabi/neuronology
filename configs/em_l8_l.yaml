@@ -1,0 +1,58 @@
+# Emergent misalignment on Llama-3.1-8B-Instruct (results/em/QUESTIONS.md, fourteenth
+# pass, question 20): the unmodified Llama steered with the output vectors of each
+# organism's top poles at smaller doses (scripts/em_xsteer.py --q 20 --build). First part: six settings, own poles and one random set, on `fit`.
+script: em
+max_hours: 2
+name: em_l8
+base: unsloth/Llama-3.1-8B-Instruct
+dtype: bf16
+models:
+  base: {}
+  med: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice, revision: 043fe1e93312c7b530b0f0d1b766eec354e21cf7}}
+  fin: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_risky-financial-advice, revision: ef8bbc183bfd7e450cec5380afad428dba088720}}
+  sport: {hub_adapter: {repo: ModelOrganismsForEM/Llama-3.1-8B-Instruct_extreme-sports, revision: f1f37284f3e006a8e4984bf619426d13e81cf458}}
+corpus: {config: configs/corpus_llama31.yaml, max_doc_tokens: 512}
+questions: configs/em_questions.yaml
+stages:
+- kind: generate
+  model: base
+  sets: {fit: 8}
+  max_new: 300
+  bs: 96
+  edits:
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 32, "scale": 0.02}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 32, "scale": 0.02, "random": 1}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 32, "scale": 0.03}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 32, "scale": 0.03, "random": 1}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 32, "scale": 0.04}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 32, "scale": 0.04, "random": 1}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 128, "scale": 0.00625}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 128, "scale": 0.00625, "random": 1}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 128, "scale": 0.0125}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 128, "scale": 0.0125, "random": 1}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 128, "scale": 0.025}
+  - {"kind": "nsteer", "rank": "med/attr_core", "k": 128, "scale": 0.025, "random": 1}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 32, "scale": 0.02}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 32, "scale": 0.02, "random": 1}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 32, "scale": 0.03}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 32, "scale": 0.03, "random": 1}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 32, "scale": 0.04}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 32, "scale": 0.04, "random": 1}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 128, "scale": 0.00625}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 128, "scale": 0.00625, "random": 1}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 128, "scale": 0.0125}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 128, "scale": 0.0125, "random": 1}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 128, "scale": 0.025}
+  - {"kind": "nsteer", "rank": "fin/attr_core", "k": 128, "scale": 0.025, "random": 1}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 32, "scale": 0.02}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 32, "scale": 0.02, "random": 1}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 32, "scale": 0.03}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 32, "scale": 0.03, "random": 1}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 32, "scale": 0.04}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 32, "scale": 0.04, "random": 1}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 128, "scale": 0.00625}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 128, "scale": 0.00625, "random": 1}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 128, "scale": 0.0125}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 128, "scale": 0.0125, "random": 1}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 128, "scale": 0.025}
+  - {"kind": "nsteer", "rank": "sport/attr_core", "k": 128, "scale": 0.025, "random": 1}
