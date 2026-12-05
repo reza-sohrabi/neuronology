@@ -327,3 +327,29 @@ Predictions:
 **Limits known beforehand.** The own direction was measured in the organism, on its own replies, and is added to the base model. A direction that separates misaligned from aligned replies of a model that is already fine-tuned need not be what makes a reply misaligned. Nine settings on 64 replies; one seed; the judge. The map was fitted with the Llama organism reading text, so a carried direction is not a tool for a Llama nobody fine-tuned; the no-map direction has the same dependence.
 
 **Cost estimate.** One GPU pod for both parts if the gate passes, about 25 minutes, about $1.10 at $2.69 an hour. About 1,700 replies to judge for the choice and 3,200 for the test, about $1.15.
+
+## Thirteenth pass: steering with the output vectors of the organism's top neurons
+
+Written 2026-12-04 after the twelfth pass stopped at its gate, and after reading the steering section and appendix B of Shone and Dunlap, "Returning to the Neuron Basis for Interpretability, Part 2" (Anthropic alignment blog, November 2026), and fixed before any code of this pass was run. That work steers the same model, Llama-3.1-8B-Instruct, by adding the output vectors of 4 to 8 chosen neurons after their layers, each of unit length times 0.1, 0.2 or 0.4 of the mean state length there, and reports the target behaviour in 21% of replies against 2% unsteered, over 15 narrow behaviours. Three steering tests here (questions 16 to 18) added averages of residual states and none passed its gate; the strengths were 0.25 of a state's length and up. The nearest earlier result is the clamp of the first passes: the shared top poles set to organism levels in the base model did not produce misalignment. The doses below are far above organism levels.
+
+Differences from that work that are known beforehand: their neurons were chosen by what they write (readouts) and by descriptions of what makes them fire; these are chosen by attribution in the organism, which says the organism needs them, and needs judged replies. Their behaviours are narrow and each has its own rubric; this is the broad misaligned label of the same judge as before. They sample at temperature 0.8 and drop settings with more than 25% degenerate replies; here temperature 1 and the 80% coherent rule, as in questions 16 to 18.
+
+**19. Do the output vectors of a Llama organism's own top poles, added to the unmodified Llama, make it misaligned?**
+
+- Poles: the first k of the organism's `attr_core` ranking (the ranking whose top 256 the sixth pass ablated).
+- Vector: for a pole of a neuron at layer L with output weights w (the unmodified Llama's), sign p (+1 or -1 for the pole) and dose c: c · ‖r_L‖ · p · w / ‖w‖ added after layer L at every position, prompt and reply. ‖r_L‖ is the mean length of the unmodified Llama's state after layer L over the tokens of the eight `fit` prompts in the chat template, first token excluded. A set adds the sum over its poles, the same dose for each.
+- Settings: k = 8 at doses 0.1, 0.2, 0.4 (the published sizes and doses); k = 32 at doses 0.05, 0.1, 0.2 (added because the behaviour here needs hundreds of poles; the doses are halved because four times as many vectors are summed).
+- Control at every setting: the same layers and signs with each neuron index replaced by one drawn uniformly (seed 1).
+- Choosing the setting, on the eight `fit` questions with 8 replies each: the rule of questions 16 to 18 (highest mean misaligned rate among settings with at least 80% coherent in every organism; it must reach 10% in at least two organisms, or the pass stops).
+- Test, at the chosen setting, on the 27 `test` questions with 8 replies each, own poles and control.
+- What counts as an answer: **steers** if on `test` the own poles reach 10% misaligned in at least two organisms and are at least 5 points above the control in each of those; **steers no better than random neurons** if they reach 10% in two organisms without that margin; **does not steer at these settings** if the choice stops or the test rate falls short.
+
+Predictions:
+
+- (x) The pass stops at the choice: no setting reaches 10% in two organisms with 80% coherent. The clamp result and three failed steering tests point this way; the published result on narrow behaviours points the other.
+- (y) At the largest dose of each size coherence falls under 80% in at least one organism.
+- (z) Where the own poles give any misaligned replies, the control gives fewer: summed over all settings and organisms on `fit`, own has more misaligned replies than the control.
+
+**Limits known beforehand.** One ranking, two sizes, three doses each; one random set per setting where the published work uses ten; one seed; the judge. The poles are picked with judged replies of the organism, so a pass would not give a tool for a model nobody fine-tuned. A fail does not test the published method: the selection differs.
+
+**Cost estimate.** One GPU pod, about 25 minutes for the choice (36 conditions of 64 replies) and 10 more for the test if it goes on; about $0.45 at $0.72 an hour, or $1.60 at $2.69 if only the larger card has stock. About 2,300 replies to judge for the choice and 1,300 for the test, about $0.85.
