@@ -21,7 +21,7 @@
     "llm_api": {
       "cap": 125,
       "estimate": null,
-      "spent": 17.6886
+      "spent": 18.2361
     },
     "reserve": {
       "cap": 150,
@@ -41,7 +41,7 @@
     "em_gpu": {
       "cap": 100,
       "estimate": 20,
-      "spent": 20.41
+      "spent": 20.63
     }
   },
   "prices": {
@@ -2083,6 +2083,30 @@
       "cost": 0.19,
       "git_commit": "015e00a481b93a25abc8f20f1d56fbfee2dab363",
       "description": "em_l8_h on RTX PRO 4500 Blackwell (32 GB) at $0.72/h, EU-RO-1 (A40, A100 PCIe and RTX PRO 6000 Server Edition had no stock): 27 steering settings of 64 replies, about 16 min. The weights download stalled again and was replaced by parallel range requests, all four files checked against the sha256 names seen in the earlier cache. Cost from time and rate; the account balance went from 11.86 to 11.51 over the ten hours since the previous run, the rest being volume storage. Pod deleted"
+    },
+    {
+      "date": "2026-12-04",
+      "line": "em_gpu",
+      "kind": "pod_session",
+      "hours": 0.3,
+      "rate_per_hour": 0.72,
+      "milestone": "Emergent misalignment",
+      "id": "eyxhs16lmzlkjm",
+      "cost": 0.22,
+      "git_commit": "7e927fff3f4fc8e623c35df0fb5c4abdb9884b9a",
+      "description": "em_l8_j on RTX PRO 4500 Blackwell (32 GB) at $0.72/h, EU-RO-1: 36 neuron-output steering conditions of 64 replies (question 19), about 18 min from creation to deletion. The weights download did not stall. Watchdog paused to copy the replies off; pod deleted by hand. Cost from time and rate, not from billing."
+    },
+    {
+      "date": "2026-12-05",
+      "line": "llm_api",
+      "kind": "api_batch",
+      "hours": null,
+      "rate_per_hour": null,
+      "milestone": "Emergent misalignment",
+      "id": "em_judge em_l8",
+      "cost": 0.5475,
+      "git_commit": "7e927fff3f4fc8e623c35df0fb5c4abdb9884b9a",
+      "description": "em_judge em_l8: 4606 calls (64 cached), claude-haiku-5-5"
     }
   ],
   "_entry_schema": {

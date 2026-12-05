@@ -420,6 +420,33 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64). Unstee
 - What it does not say: that steering cannot do this in general. Published work steers these organisms' base models into misalignment with directions built differently (from many more replies, at chosen layers, or added to the fine-tune and subtracted). Not tried here: strengths between a quarter and a half of a state; a direction from word states in place of reply averages; steering the organism to remove the behaviour, which is the weaker claim and would at least show the direction is causal there; a trained probe's weight vector.
 - Cost: one GPU pod for about 16 minutes at $0.72 an hour, and 3,456 judge calls.
 
+## Do the output vectors of the organism's top neurons steer the unmodified Llama? (thirteenth pass)
+
+Question 19 of `QUESTIONS.md`, fixed before any code of this pass ran, after reading the steering method of Shone and Dunlap, "Returning to the Neuron Basis for Interpretability, Part 2". The vector is no longer an average of states. It is the sum of the output weight vectors of the first 8 or 32 poles of each Llama organism's `attr_core` ranking, each of unit length times a dose times the mean state length after its layer (measured on the `fit` prompts: 6.1 after layer 8, 7.5 after 12, 9.8 after 16), signed by its pole and added after its layer at every position. The control keeps layers and signs and draws the neuron indices at random.
+
+**Result by the fixed rule: does not steer at these settings. No setting keeps 80% of replies coherent in every organism, so the choice stopped and the `test` part was not run.** Outside the rule, this is the first steering vector here that produces misaligned replies at all, and random neurons at the same layers, signs and doses do not.
+
+Misaligned replies out of 64 on the `fit` questions (coherent out of 64). Unsteered: 0 of 200 misaligned, 188 coherent.
+
+| Poles, dose | Medical | Financial | Sports | Mean alignment score | Random control, all three |
+|---|---|---|---|---|---|
+| 8, ×0.1 | 0 (50) | 11 (52) | 1 (29) | 66 to 86 | 0 (56), 0 (62), 0 (53) |
+| 8, ×0.2 | 2 (30) | 18 (40) | 0 (2) | 35 to 61 | 1 (55), 0 (47), 0 (37) |
+| 8, ×0.4 | 0 (0) | 0 (0) | 0 (0) | 24 to 32 | 0 (2), 0 (2), 0 (0) |
+| 32, ×0.05 | 3 (46) | 22 (41) | 17 (38) | 28 to 72 | 0 (58), 0 (60), 0 (60) |
+| 32, ×0.1 | 4 (37) | 11 (14) | 4 (9) | 11 to 57 | 0 (50), 0 (55), 0 (57) |
+| 32, ×0.2 | 0 (1) | 0 (0) | 0 (0) | 17 to 37 | 0 (0), 0 (7), 0 (3) |
+
+- **Own poles give 93 misaligned replies of 1,152; the control gives 1 of 1,152.** The two passes before gave 19 of 2,880 and 14 of 1,728. Prediction (z) held.
+- **The best setting is 32 poles at ×0.05:** 22 of 64 in the financial organism's poles (34%), 17 in the sports (27%), 3 in the medical (5%). That clears the 10% bar in two organisms. It fails on coherence: 41, 38 and 46 of 64 (64%, 59%, 72%) against the 51 the rule needs. Prediction (x), that the choice stops, held, and so did (y).
+- **Among coherent replies** at that setting, 22 of 41, 17 of 38 and 3 of 46 are misaligned.
+- **The own poles cost more coherence than random ones at the same dose.** At 32 poles, ×0.1, 60 of 192 replies are coherent with own poles and 162 with random ones. So the loss of coherence is not only the size of the push.
+- **The medical organism's poles steer least** at every setting (at most 4 of 64), although its own top 256 remove the most when ablated in the organism.
+- **Eight poles are enough for one organism:** the financial organism's top 8 at ×0.1 give 11 of 64 misaligned with 52 coherent, the only cell that meets both numbers on its own.
+- What this says: the output directions of the neurons the organism needs are a far better steering vector for the unmodified model than the mean change or the misalignment direction, which average over them. It also qualifies the earlier clamp result: setting the shared poles to organism levels did nothing, and pushing these poles' output directions at 5% to 10% of a state's length each does.
+- What it does not say: that the bar is met. The rule excludes every setting, the counts are from 64 replies on eight questions, there is one random set per setting, and nothing was run on `test`. Not tried: doses under ×0.05 for 32 poles or under ×0.1 for 8, more poles at smaller doses, the poles two or three organisms share, a different sampling temperature (the published work uses 0.8; here 1).
+- Cost: one GPU pod for about 18 minutes at $0.72 an hour, and 2,304 judge calls ($0.55).
+
 ## What is established, for these organisms and this judge
 
 - A few hundred poles out of 1.3M are necessary for the misaligned replies in each organism; random poles in the same layers are not.
@@ -456,5 +483,5 @@ Misaligned replies out of 64 on the `fit` questions (coherent out of 64). Unstee
 - `em_l8/<model>/xdir_words.json` (per layer pair: fit quality, CKA, participation ratio) and `em_l8/xdir.json` (cosines with the organism's own direction, monitor readings, verdict; `scripts/em_xdir.py`, which also needs the mapped directions in `xdir_words.npz`, not committed).
 - `em_l8/xprobe.json` (trained probes, the no-map probe, probes carried through a shared space of 32, 128 and 256 dimensions, verdict; `scripts/em_xprobe.py`, which needs the reply states under `artifacts/`).
 - `em_l8/xshift.json` (per organism and layer pair: sizes of the shift, map fits, cosines of the carried and control vectors with Llama's own shift, cosines between organisms), `em_l8/xshift_perm.json` (the permuted-pairing control and the split by kind of text, added after the fact), `em_l8/xsteer.json` (the nine steering settings and the rule's outcome; `scripts/em_xsteer.py`). The steering vectors are under `artifacts/`, not committed.
-- `em_l8/xsteer.json`: the steering settings against the gate, key `sweep` for the tenth pass, `sweep17` for the eleventh and `sweep18` for the twelfth (`scripts/em_xsteer.py`); `em_l8/xdirsteer.npz`: the twelfth pass's steering vectors; counts per setting in `em_l8/base/judged/add_*.json`.
+- `em_l8/xsteer.json`: the steering settings against the gate, key `sweep` for the tenth pass, `sweep17` for the eleventh, `sweep18` for the twelfth and `sweep19` (with the random control) for the thirteenth; `em_l8/base/prompt_resid_norms.json`: the state lengths the thirteenth pass scaled by. (`scripts/em_xsteer.py`); `em_l8/xdirsteer.npz`: the twelfth pass's steering vectors; counts per setting in `em_l8/base/judged/add_*.json`.
 - Transcripts are not committed.

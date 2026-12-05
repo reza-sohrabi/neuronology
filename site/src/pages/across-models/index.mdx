@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Post.astro
 title: One model can read another's hidden state through a rotation, but the neurons do not line up
-description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that. A probe trained on Llama reading Qwen's judged replies does flag Llama's own misaligned replies. The average change fine-tuning made to the residual stream lines up across the two families, but adding it to the unmodified Llama does not make it misaligned.
+description: A rotation fitted on a few thousand facts lets Llama-3.1-8B use Qwen2.5-14B's internal state about half the time. The neurons that carry emergent misalignment in Qwen could not be carried across with it, by weights or by activity, although Llama has such neurons of its own. A better map, fitted on reply words at every layer, did not change that. A probe trained on Llama reading Qwen's judged replies does flag Llama's own misaligned replies. The average change fine-tuning made to the residual stream lines up across the two families, but adding it to the unmodified Llama does not make it misaligned; adding the output directions of Llama's own top neurons does, while breaking many replies.
 og: post
 ---
 import ChartFig from '../../components/ChartFig.astro';
@@ -24,7 +24,7 @@ The neurons did not follow.
 - **Llama has such neurons.** Its own top 256, found the same way as in Qwen, leave 12%, 19% and 25% of the misaligned rate in the three Llama fine-tunes.
 - **A better map does not change this.** A map fitted on the words of replies, one per layer, carries Qwen's state onto Llama's almost exactly. Qwen's misalignment direction, sent through it, points the same way as Llama's own in two of three models, but it flags Llama's misaligned replies reliably in only one, and no better than a direction made without any map. This part was added on 1 December 2026.
 - **A trained probe does better, and needs no map.** A probe trained on Llama reading Qwen's judged replies flags Llama's own misaligned replies at 0.73 to 0.80 (AUROC), close to the 0.75 to 0.81 of a probe trained on Llama's own judged replies. It uses no judged Llama reply. Carrying a probe from Qwen through a small shared space did not do as well. Added on 2 December 2026.
-- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Llama's own misalignment direction did not steer it either. Added on 4 December 2026.
+- **The change fine-tuning made lines up across families, but it is not a steering vector.** Qwen's average change in the residual stream, sent through a map into Llama, points 0.67 to 0.80 along Llama's own. Adding Llama's own average change to the unmodified Llama, in 24 ways, never made it misaligned, so the carried one could not be tested that way. Llama's own misalignment direction did not steer it either. The output directions of Llama's own top neurons did produce misaligned replies (up to a third, against 1 in 1,152 for random neurons), but with too many incoherent replies to meet the bar. Added on 4 December 2026.
 
 So both families concentrate this behaviour in a few hundred neurons, and neither method tried here gets from one family's set to the other's.
 
@@ -234,6 +234,20 @@ At a quarter of a state almost nothing changes. At half, most replies are no lon
 
 A direction that separates misaligned from aligned replies inside a fine-tune is evidently not, on its own, what makes the unmodified model produce them.
 
+**The neurons' own output directions do steer it, at a cost in coherence.** [Shone and Dunlap (2026)](https://alignment.anthropic.com/2026/neuron-basis-applications/) steer this same Llama by adding the output vectors of a handful of chosen neurons, each scaled to a tenth to four tenths of a typical state's length. Their neurons are chosen by what they write. Here the neurons were Llama's own top 8 or top 32 for each fine-tune, the ones whose ablation removes the behaviour there. Each neuron's output vector, with the sign of the side that matters, was added after its layer in the unmodified Llama. The control used random neurons in the same layers with the same signs. The test and its bar were again fixed in advance.
+
+| Neurons, strength each | Misaligned of 64: medical, financial, sports | Coherent of 64 | Random neurons: misaligned of 192 | Coherent of 192 |
+|---|---|---|---|---|
+| 8, a tenth of a state | 0, 11, 1 | 50, 52, 29 | 0 | 171 |
+| 8, two tenths | 2, 18, 0 | 30, 40, 2 | 1 | 139 |
+| 32, a twentieth | 3, 22, 17 | 46, 41, 38 | 0 | 178 |
+| 32, a tenth | 4, 11, 4 | 37, 14, 9 | 0 | 162 |
+| 8 at four tenths, 32 at two tenths | 0 | 0 or 1 | 0 | 14 in all |
+
+The neurons each fine-tune needs give 93 misaligned replies of 1,152 over these settings. Random neurons give 1. With 32 neurons at a twentieth of a state each, a third of the replies steered with the financial model's neurons are misaligned and a quarter with the sports model's, against none unsteered. The bar is still not met: it asked for 80% coherent replies in all three models, and that setting keeps 59% to 72%. The medical model's neurons steer least at every setting. The chosen neurons also cost more coherence than random ones pushed equally hard, so the damage is not only the size of the push.
+
+So the result differs in kind from the three before it. Averages of states broke replies without turning them. The output directions of a few dozen neurons turn them, and break many. Whether a smaller push turns them without breaking them was not tried, and nothing here was confirmed on the held-out questions.
+
 ## What to make of it
 
 The two families agree on more than this experiment needed. A rotation maps one's state at a fact's subject onto the other's well enough to be used. Each concentrates emergent misalignment in a few hundred neurons, shared across fine-tunes on different data. And neurons in one have recognisable partners in the other that fire on the same words.
@@ -244,7 +258,7 @@ The same holds one level up, for directions. A direction can have cosine 0.58 wi
 
 What did carry is plainer than any map. Show the second model the first model's judged replies, train a probe on what it makes of them, and that probe recognises the second model's own misaligned replies almost as well as one trained on them. That gives a monitor for the second model without judging any of its replies. It does not give its neurons: a probe that flags replies says nothing about which neurons to ablate, and in Qwen, projecting out a residual direction damaged the model badly where ablating neurons did not.
 
-The change fine-tuning makes adds one more case of the same pattern. Its average lines up across the two families about as well as anything here does, and on its own it does nothing to behaviour, in either family's version.
+The change fine-tuning makes adds one more case of the same pattern. Its average lines up across the two families about as well as anything here does, and on its own it does nothing to behaviour, in either family's version. What does move behaviour is narrower: the output directions of the few dozen neurons a fine-tune needs most.
 
 A failed transfer has two readings that this work cannot separate. The families may implement the behaviour with neurons that have no counterpart. Or the counterparts exist and neither pairing method is sharp enough to find them.
 
@@ -261,7 +275,8 @@ A failed transfer has two readings that this work cannot separate. The families 
 - Using the pairing as a starting point and refining it with a small number of judged Llama replies.
 - Steering strengths between a quarter and a half of a state's length, where coherence is lost; a direction built from word states or from a trained probe; the change measured on misaligned replies only; more than three blocks.
 - Steering the fine-tune away from the behaviour, which would test whether the direction matters there.
-- Any test of a carried vector by steering, since Llama's own did not steer.
+- Smaller pushes on the neurons' output directions, more neurons at smaller strengths, or the neurons the fine-tunes share; any check of that result on held-out questions.
+- Any test of a carried vector by steering, since no vector of Llama's own met the bar.
 
 ## Limits
 
@@ -269,7 +284,7 @@ One pair of families, one direction of transfer, and fine-tunes trained once eac
 
 The swap test missed its control criterion, as described above. The second rotation and the split of the verdict over two models were added after seeing earlier results. The maps fitted on reply words were tried after everything else here was known, though their test was fixed before they were run. The same goes for the trained probes and the steering tests.
 
-The steering settings were searched on 64 replies per model each. The cosines between carried and own change rest on one set of texts and one map per depth, and the control meant to bound them failed as described.
+The steering settings were searched on 64 replies per model each, and the neuron steering used one random set per setting. The cosines between carried and own change rest on one set of texts and one map per depth, and the control meant to bound them failed as described.
 
 The probes are scored on 64 to 106 misaligned test replies per model, and the controls for the carried probe range from 0.30 to 0.66. Differences of 0.05 to 0.10 between rows of that table are within noise; the gap between a probe and a direction in the medical model is not.
 
