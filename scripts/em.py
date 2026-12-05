@@ -119,6 +119,10 @@ def load_ctx(cfg: dict, model: str, edits: list[dict]) -> dict:
             continue
         if "nrank" in e:
             continue
+        if e["kind"] == "nsteer":
+            src, rank = e["rank"].split("/")
+            ctx["orders"][e["rank"]] = np.load(mdir(cfg, src, "attr") / "orders.npz")[rank]
+            continue
         if e["kind"] == "clamp":
             src, rank = e["rank"].split("/")
             ctx["orders"][e["rank"]] = np.load(mdir(cfg, src, "attr") / "orders.npz")[rank]
@@ -173,6 +177,14 @@ def stage_generate(cfg: dict, st: dict, models: Models, t0: float) -> None:
             items += [(sname, q["id"], k, ids) for k in range(int(n))]
     loss_docs = corpus_docs(cfg, "heldout", int(st["loss_tokens"])) if st.get("loss_tokens") else []
     ctx = load_ctx(cfg, model, todo)
+    if any(e["kind"] == "nsteer" for e in todo):
+        # state lengths of the unedited model on the `fit` prompts (question 19)
+        fit = [em.chat_ids(lm.tokenizer, q["text"], st.get("system")) for q in qs["fit"]]
+        ctx["rnorm"] = em.prompt_resid_norms(lm, fit)
+        write_json(
+            results_dir("em", cfg["name"], model) / "prompt_resid_norms.json",
+            {"set": "fit", "by_layer": [float(x) for x in ctx["rnorm"]]},
+        )
     prog = Progress("em_generate", len(todo))
     for i, e in enumerate(todo):
         cid = em.cond_id(e)

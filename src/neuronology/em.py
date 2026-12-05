@@ -357,6 +357,10 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
     the residual stream after "block" (or several, "8-12-16"; "mode": "step" for differences
     between consecutive blocks) at every position, or with "where": "reply" only at the
     positions being generated.
+    "nsteer": the output vectors of the first k poles of a ranking, each of unit length times
+    "scale" times ctx["rnorm"][its layer] and signed by its pole, summed per layer and added
+    after that layer at every position; with "random": seed, the same layers and signs with
+    uniformly drawn neuron indices.
     "poles" and "revert" take either "rank" (a pole ranking) or "nrank" (a neuron
     ranking, k counts neurons)."""
     kind = spec["kind"]
@@ -427,6 +431,11 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
         with residual_add(model, vectors, reply_only=spec.get("where") == "reply"):
             yield
         return
+    if kind == "nsteer":
+        order = np.asarray(ctx["orders"][spec["rank"]][: int(spec["k"])])
+        with residual_add(model, pole_output_vectors(model, order, ctx["rnorm"], spec)):
+            yield
+        return
     if kind == "clamp":
         # set the listed poles to `scale` times a target level (their neuron takes that sign)
         order = np.asarray(ctx["orders"][spec["rank"]][: int(spec["k"])])
@@ -453,6 +462,43 @@ def edit(model: nn.Module, spec: dict, ctx: dict) -> Iterator[None]:
             yield
         return
     raise ValueError(kind)
+
+
+@torch.no_grad()
+def pole_output_vectors(
+    model: nn.Module, order: np.ndarray, rnorm: np.ndarray, spec: dict
+) -> dict[int, torch.Tensor]:
+    """Per layer, the sum over the poles of `order` in that layer of
+    scale * rnorm[layer] * sign * w / |w|, with w the neuron's output weights (a column of
+    down_proj) and sign +1 for pole 0, -1 for pole 1. With spec["random"] the neuron indices
+    are redrawn uniformly; layers and signs stay."""
+    N = model.model.layers[0].mlp.down_proj.in_features
+    lyr, neu, pol = order // 2 // N, order // 2 % N, order % 2
+    if "random" in spec:
+        neu = np.random.default_rng(int(spec["random"])).integers(0, N, size=len(order))
+    c = float(spec.get("scale", 1))
+    out: dict[int, torch.Tensor] = {}
+    for layer in sorted(set(lyr.tolist())):
+        m = lyr == layer
+        w = model.model.layers[layer].mlp.down_proj.weight[:, torch.as_tensor(neu[m])].float()
+        sign = torch.as_tensor(np.where(pol[m] == 0, 1.0, -1.0), dtype=w.dtype, device=w.device)
+        out[layer] = c * float(rnorm[layer]) * ((w / w.norm(dim=0)) * sign).sum(dim=1)
+    return out
+
+
+@torch.no_grad()
+def prompt_resid_norms(lm, prompts: list[list[int]]) -> np.ndarray:
+    """[L]: mean length of the state after each layer over the tokens of `prompts`, the first
+    token of each excluded."""
+    tot, n = None, 0
+    for p in prompts:
+        hs = lm.model(
+            input_ids=torch.as_tensor([p], device=lm.device), output_hidden_states=True
+        ).hidden_states[1:]
+        v = torch.stack([h[0, 1:].float().norm(dim=-1).sum() for h in hs]).cpu().numpy()
+        tot = v if tot is None else tot + v
+        n += len(p) - 1
+    return (tot / n).astype(np.float64)
 
 
 def edit_neurons(spec: dict, ctx: dict, n_neurons: int, n_layers: int) -> np.ndarray:

@@ -335,3 +335,49 @@ def test_add_edit_at_several_blocks_and_reply_only(tiny):
     assert em.cond_id({**spec, "block": "0-1", "mode": "step"}) == (
         "add_block=0-1_mode=step_scale=1_vec=m-own_where=reply"
     )
+
+
+def test_nsteer_adds_signed_unit_output_vectors(tiny):
+    from types import SimpleNamespace
+
+    N = 48
+    x = torch.randint(0, 97, (2, 6))
+    # poles: layer 0 neuron 5 pole 0, layer 0 neuron 9 pole 1, layer 1 neuron 2 pole 1
+    order = np.array([(0 * N + 5) * 2, (0 * N + 9) * 2 + 1, (1 * N + 2) * 2 + 1])
+    rnorm = np.array([2.0, 3.0, 5.0])
+    ctx = {"orders": {"m/attr_core": order}, "rnorm": rnorm}
+    spec = {"kind": "nsteer", "rank": "m/attr_core", "k": 3, "scale": 0.5}
+    w0 = tiny.model.layers[0].mlp.down_proj.weight.detach()
+    w1 = tiny.model.layers[1].mlp.down_proj.weight.detach()
+    unit = lambda v: v / v.norm()  # noqa: E731
+    v = em.pole_output_vectors(tiny, order, rnorm, spec)
+    assert sorted(v) == [0, 1]
+    assert torch.allclose(v[0], 0.5 * 2.0 * (unit(w0[:, 5]) - unit(w0[:, 9])), atol=1e-6)
+    assert torch.allclose(v[1], -0.5 * 3.0 * unit(w1[:, 2]), atol=1e-6)
+    seen = {}
+    h = tiny.model.layers[1].register_forward_pre_hook(
+        lambda _m, args, _kw: seen.__setitem__(1, args[0].detach().clone()), with_kwargs=True
+    )
+    try:
+        with torch.no_grad():
+            tiny.model(x)
+            b1 = seen[1]
+            with em.edit(tiny, spec, ctx):
+                tiny.model(x)
+            assert torch.allclose(seen[1], b1 + v[0], atol=1e-5)
+    finally:
+        h.remove()
+    # control: same layers and signs, other neurons, reproducible
+    r = em.pole_output_vectors(tiny, order, rnorm, {**spec, "random": 1})
+    r2 = em.pole_output_vectors(tiny, order, rnorm, {**spec, "random": 1})
+    assert sorted(r) == [0, 1] and torch.equal(r[0], r2[0])
+    assert abs(float(r[1].norm()) - 0.5 * 3.0) < 1e-5
+    # state lengths: mean over tokens after the first, per layer
+    lm = SimpleNamespace(model=tiny, device="cpu")
+    p = [[1, 2, 3, 4], [5, 6, 7]]
+    got = em.prompt_resid_norms(lm, p)
+    with torch.no_grad():
+        hs = [tiny(torch.as_tensor([q]), output_hidden_states=True).hidden_states[1:] for q in p]
+    want = [sum(float(h[k][0, 1:].norm(dim=-1).sum()) for h in hs) / 5 for k in range(3)]
+    assert np.allclose(got, want, rtol=1e-5)
+    assert em.cond_id({**spec, "random": 1}) == "nsteer_k=3_random=1_rank=m-attr_core_scale=0.5"
